@@ -23,15 +23,50 @@ const mockTopics = [
 ];
 
 function App() {
-  const [screen, setScreen] = useState("login");
-  const [role, setRole] = useState("member");
-  const [selected, setSelected] = useState(null);
-
-  const go = (next) => setScreen(next);
-
-  if (screen === "login") {
-    return <Login role={role} setRole={setRole} onLogin={() => go(role === "church" ? "church" : "home")} />;
+    const [screen, setScreen] = useState("login");
+    const [role, setRole] = useState("member");
+    const [selected, setSelected] = useState(null);
+    const go = (next) => setScreen(next);
+  
+    const handleLogin = async (identifier, password) => {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/api/login/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            identifier: identifier,
+            password: password,
+          }),
+        });
+    
+        const data = await response.json();
+    
+        if (!response.ok) {
+          throw new Error(
+            data.error || "Não foi possível realizar o login."
+          );
+        }
+    
+        localStorage.setItem("tlc_token", data.token);
+    
+        go("home");
+      } catch (error) {
+        throw error;
+      }
+    };
+ 
+   if (screen === "login") {
+    return (
+      <Login
+        role={role}
+        setRole={setRole}
+        onLogin={handleLogin}
+      />
+    );
   }
+
 
   if (screen === "church") {
     return <ChurchDashboard onLogout={() => go("login")} onOpenCourse={(course) => { setSelected(course); go("content"); }} />;
@@ -51,6 +86,19 @@ function App() {
 
 function Login({ role, setRole, onLogin }) {
   const [showPassword, setShowPassword] = useState(false);
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const handleSubmit = async () => {
+    setError("");
+
+    try {
+      await onLogin(identifier, password);
+    } catch (error) {
+      setError(error.message || "Não foi possível realizar o login.");
+    }
+  };
+
   return (
     <div className="login-page">
       <div className="login-card">
@@ -77,12 +125,36 @@ function Login({ role, setRole, onLogin }) {
           </div>
 
           <label>{role === "church" ? "E-mail institucional ou CNPJ" : "E-mail ou celular"}</label>
-          <div className="input-wrap"><CircleUserRound size={17}/><input placeholder={role === "church" ? "igreja@exemplo.com.br" : "seu@email.com"} /></div>
+          <div className="input-wrap">
+            <CircleUserRound size={17} />
+            <input
+             type="text"
+             placeholder={role === "church" ? "igreja@exemplo.com.br" : "seu@email.com"}
+             value={identifier}
+             onChange={(e) => setIdentifier(e.target.value)}
+           />
+          </div>
 
           <label>Senha</label>
-          <div className="input-wrap"><LockKeyhole size={17}/><input type={showPassword ? "text" : "password"} placeholder="••••••••" /><button className="icon-button" onClick={() => setShowPassword(!showPassword)}><Eye size={16}/></button></div>
+          <div className="input-wrap">
+           <LockKeyhole size={17} />
+           <input
+             type={showPassword ? "text" : "password"}
+             placeholder="••••••••"
+             value={password}
+             onChange={(e) => setPassword(e.target.value)}
+           />
+           <button
+             className="icon-button"
+             type="button"
+             onClick={() => setShowPassword(!showPassword)}
+           >
+             <Eye size={16} />
+          </button>
+         </div>
 
-          <button className="primary full" onClick={onLogin}>Entrar</button>
+          <button className="primary full" onClick={handleSubmit}>Entrar</button>
+          {error && <p className="login-error">{error}</p>}
           <button className="link-button">Esqueceu sua senha?</button>
 
           <div className="or"><span>ou</span></div>
