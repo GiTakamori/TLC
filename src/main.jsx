@@ -28,6 +28,23 @@ function App() {
     const [selected, setSelected] = useState(null);
     const go = (next) => setScreen(next);
   
+    const handleRegister = async ({ full_name, email, phone, password }) => {
+      const response = await fetch("http://127.0.0.1:8000/api/cadastro/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ full_name, email, phone, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        const details = data.error || data.detail || Object.values(data).flat().join(" ");
+        throw new Error(details || "Não foi possível criar a conta.");
+      }
+
+      localStorage.setItem("tlc_token", data.token);
+      go("home");
+    };
     const handleLogin = async (identifier, password) => {
       try {
         const response = await fetch("http://127.0.0.1:8000/api/login/", {
@@ -57,12 +74,15 @@ function App() {
       }
     };
  
+   if (screen === "register") { return <Register onBack={() => go("login")} onRegister={handleRegister} />; }
+
    if (screen === "login") {
     return (
       <Login
         role={role}
         setRole={setRole}
         onLogin={handleLogin}
+        go={go}
       />
     );
   }
@@ -84,7 +104,7 @@ function App() {
   );
 }
 
-function Login({ role, setRole, onLogin }) {
+function Login({ role, setRole, onLogin, go }) {
   const [showPassword, setShowPassword] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -158,11 +178,83 @@ function Login({ role, setRole, onLogin }) {
           <button className="link-button">Esqueceu sua senha?</button>
 
           <div className="or"><span>ou</span></div>
-          <button className="secondary full" onClick={onLogin}>{role === "church" ? "Solicitar acesso da igreja" : "Criar uma conta"}</button>
+          <button className="secondary full" onClick={role === "church" ? onLogin : () => go("register")}>{role === "church" ? "Solicitar acesso da igreja" : "Criar uma conta"}</button>
           <p className="demo-note">Demo: qualquer e-mail e senha entram no sistema.</p>
         </div>
       </div>
     </div>
+  );
+}
+
+
+function Register({ onBack, onRegister }) {
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+
+    if (password.length < 8) {
+      setError("A senha precisa ter pelo menos 8 caracteres.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("As senhas não coincidem.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await onRegister({ full_name: fullName, email, phone, password });
+    } catch (err) {
+      const detail = err?.message || "Não foi possível criar a conta.";
+      setError(detail);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <main className="register-page">
+      <section className="register-card">
+        <header className="register-header">
+          <div className="register-book"><BookOpen size={34} color="#ffffff" strokeWidth={1.8} /></div>
+          <h1>Faça parte da TLC</h1>
+          <p>Crie sua conta e comece sua jornada de aprendizado.</p>
+        </header>
+
+        <form className="register-form" onSubmit={handleSubmit}>
+          <label htmlFor="register-name">Nome completo</label>
+          <input id="register-name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Digite seu nome completo" autoComplete="name" required />
+
+          <label htmlFor="register-email">E-mail</label>
+          <input id="register-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="seu@email.com" autoComplete="email" required />
+
+          <label htmlFor="register-phone">Telefone</label>
+          <input id="register-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="(DDD) 00000-0000" autoComplete="tel" required />
+
+          <label htmlFor="register-password">Senha</label>
+          <input id="register-password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Crie uma senha (mín. 8 caracteres)" autoComplete="new-password" minLength={8} required />
+
+          <label htmlFor="register-confirm">Confirmar senha</label>
+          <input id="register-confirm" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Digite a senha novamente" autoComplete="new-password" required />
+
+          {error && <p className="register-error">{error}</p>}
+          <button className="register-submit" type="submit" disabled={submitting}>{submitting ? "Criando conta..." : "Criar minha conta"}</button>
+          <p className="register-login">Já tem uma conta? <button type="button" onClick={onBack}>Entrar</button></p>
+        </form>
+
+        <footer className="register-footer">Aprender · Crescer · Compartilhar</footer>
+      </section>
+    </main>
   );
 }
 
@@ -286,7 +378,7 @@ function ForumPage() {
 }
 
 function ProfilePage() {
-  return <div className="container narrow"><div className="profile-card"><div className="profile-avatar">JS</div><h1>João Silva</h1><p>Participante • Movimento TLC</p><div className="profile-actions"><button><Settings size={17}/> Configurações</button><button><ShieldCheck size={17}/> Privacidade e segurança</button></div></div></div>;
+  return <div className="container narrow"><div className="profile-card"><div className="profile-avatar">JS</div><h1>João Silva</h1><p>Participante · Movimento TLC</p><div className="profile-actions"><button><Settings size={17}/> Configurações</button><button><ShieldCheck size={17}/> Privacidade e segurança</button></div></div></div>;
 }
 
 function ChurchDashboard({ onLogout, onOpenCourse }) {
@@ -345,7 +437,7 @@ function ChurchDashboard({ onLogout, onOpenCourse }) {
   return (
     <div className="app">
       <header className="topbar">
-        <button className="logo-button"><span className="logo-plus">✚</span> TLC <small>• IGREJA</small></button>
+        <button className="logo-button"><span className="logo-plus">✚</span> TLC <small>· IGREJA</small></button>
         <nav>
           <button className={tab==="overview"?"active":""} onClick={()=>setTab("overview")}>Dashboard</button>
           <button className={tab==="members"?"active":""} onClick={()=>setTab("members")}>Membros</button>
@@ -599,8 +691,13 @@ function Stat({icon,label,value}) { return <div className="stat"><div className=
 function Progress({label,value}) { return <div className="progress-row"><div><span>{label}</span><b>{value}%</b></div><div className="progress"><i style={{width:`${value}%`}}/></div></div> }
 function Members() {
   const members=[["AM","Ana Martins","ana@email.com","82%"],["RC","Rafael Costa","rafael@email.com","67%"],["LS","Larissa Silva","larissa@email.com","54%"],["ET","Eduardo Teles","eduardo@email.com","91%"]];
-  return <div className="panel"><div className="panel-title"><div><h2>Participantes</h2><p>Membros vinculados à igreja</p></div><button className="primary"><Plus size={16}/> Adicionar</button></div><div className="members">{members.map(m=><div className="member" key={m[1]}><span className="topic-avatar">{m[0]}</span><span><b>{m[1]}</b><small>{m[2]}</small></span><strong>{m[3]}</strong></div>)}</div></div>
+  return <div className="panel"><div className="panel-title"><div><h2>Participantes</h2><p>Membros vinculados Ã  igreja</p></div><button className="primary"><Plus size={16}/> Adicionar</button></div><div className="members">{members.map(m=><div className="member" key={m[1]}><span className="topic-avatar">{m[0]}</span><span><b>{m[1]}</b><small>{m[2]}</small></span><strong>{m[3]}</strong></div>)}</div></div>
 }
 function Modal({title,onClose,children}) { return <div className="modal-backdrop"><div className="modal"><div className="modal-head"><h2>{title}</h2><button onClick={onClose}><X/></button></div>{children}</div></div> }
 
 createRoot(document.getElementById("root")).render(<App />);
+
+
+
+
+

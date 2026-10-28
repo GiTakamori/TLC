@@ -2,3 +2,406 @@
 
 .church-title-wrap{display:flex;align-items:center;gap:14px}.church-logo-preview{width:54px;height:54px;border-radius:9px;object-fit:cover;border:1px solid #dce7ef}.church-section-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 18px}.church-section-head h2{font-size:20px;margin:0}.church-section-head p{font-size:13px;color:#667c92;margin:6px 0 0}.content-tools{display:grid;grid-template-columns:1fr 190px;gap:10px;margin-bottom:12px}.content-tools .search-box{margin:0}.content-tools select{height:45px;border:1px solid #dce6ef;border-radius:8px;background:#fff;padding:0 12px;color:#536981}.church-content-table{display:flex;flex-direction:column;gap:9px}.church-admin-card{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #e1eaf2;border-radius:9px;padding:10px}.church-admin-card>img{width:82px;height:70px;object-fit:cover;border-radius:7px}.church-admin-info{flex:1;min-width:0}.church-admin-info h3{font-size:14px;margin:6px 0 4px}.church-admin-info p{font-size:11px;color:#687d91;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.admin-tags{display:flex;gap:6px;flex-wrap:wrap}.admin-tags span{font-size:9px;padding:4px 7px;border-radius:10px;background:#edf4fa;color:#356184}.admin-actions{display:flex;gap:6px}.admin-actions button{width:34px;height:34px;border:1px solid #dce7ef;border-radius:7px;display:grid;place-items:center;color:#195b8e}.admin-actions .danger-button{color:#b34d4d}.empty-state{min-height:170px;border:1px dashed #cbdbe8;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;color:#71869a;padding:20px}.empty-state svg{color:#2870a6}.empty-state b{font-size:13px;color:#304f6b}.empty-state span{font-size:11px;max-width:380px;line-height:1.5}.empty-state .primary{margin-top:6px}.church-content-mini{display:flex;flex-direction:column}.church-content-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #edf1f5}.church-content-item:last-child{border-bottom:0}.church-content-item img{width:45px;height:42px;object-fit:cover;border-radius:6px}.church-content-item>div{flex:1;display:flex;flex-direction:column}.church-content-item b{font-size:12px}.church-content-item small{font-size:10px;color:#778b9d;margin-top:3px}.church-content-item button{color:#1a5d91;padding:6px}.church-content-modal{max-height:90vh;overflow:auto;width:min(650px,100%)}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.church-content-modal label,.church-site label{display:block;font-size:11px;font-weight:700;color:#46637c;margin-bottom:9px}.church-content-modal .plain-input,.church-site .plain-input{display:block;margin:5px 0 0}.form-image-preview{width:100%;height:130px;object-fit:cover;border-radius:8px;margin:2px 0 12px;border:1px solid #dce7ef}.check-line{display:flex!important;align-items:center;gap:8px;font-weight:600!important}.check-line input{accent-color:#07509a}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}.church-site{margin-top:8px}.site-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.site-preview img{width:100%;height:180px;object-fit:cover;border-radius:8px;margin:12px 0}.site-preview h2{margin:0 0 5px;font-size:18px}.site-preview p{margin:0;color:#687d91;font-size:12px;line-height:1.5}.save-message{font-size:11px;color:#21734a;margin-left:10px}
 @media(max-width:700px){.church-section-head{align-items:flex-start;gap:10px;flex-direction:column}.content-tools{grid-template-columns:1fr}.church-admin-card{align-items:flex-start}.church-admin-card>img{width:65px;height:58px}.form-grid,.site-grid{grid-template-columns:1fr}.church-content-modal{padding:16px}.church-title-wrap{align-items:flex-start}}
+
+
+/* ===== Cadastro TLC: visual moderno ===== */
+.register-page {
+  background:
+    radial-gradient(ellipse at top left, rgba(211, 173, 105, 0.13), transparent 42%),
+    linear-gradient(135deg, #f1f5fa, #fbfaf7);
+  padding: 36px 20px;
+}
+
+.register-page .login-card {
+  width: min(1040px, 100%);
+  min-height: 620px;
+  border: 1px solid #e5e9ef;
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(12, 37, 67, 0.13);
+}
+
+.register-page .login-brand {
+  background: linear-gradient(155deg, #071d36 0%, #103b65 72%, #1b4c70 100%);
+  padding: 52px 38px;
+}
+
+.register-page .brand-mark.large {
+  margin-top: 42px;
+}
+
+.register-page .brand-mark.large span {
+  color: #e4c17b;
+}
+
+.register-page .brand-caption {
+  color: #e7d3a6;
+  letter-spacing: 3px;
+}
+
+.register-page .brand-slogan {
+  max-width: 260px;
+  color: #edf3f9;
+}
+
+.register-page .login-form {
+  padding: 42px clamp(24px, 5vw, 60px);
+  gap: 5px;
+}
+
+.register-page .login-heading h1 {
+  color: #102d4c;
+  font-size: 29px;
+  letter-spacing: -0.7px;
+}
+
+.register-page .login-heading p {
+  color: #718096;
+  line-height: 1.7;
+}
+
+.register-page .login-form label {
+  color: #243e59;
+  font-size: 12px;
+}
+
+.register-page .input-wrap {
+  height: 48px;
+  border: 1px solid #dce4ed;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.register-page .input-wrap:focus-within {
+  border-color: #c4a15c;
+  box-shadow: 0 0 0 3px rgba(196, 161, 92, 0.13);
+}
+
+.register-page .input-wrap input {
+  font-size: 13px;
+  min-width: 0;
+}
+
+.register-page .primary.full {
+  min-height: 48px;
+  margin-top: 14px;
+  border-radius: 10px;
+  background: linear-gradient(100deg, #0b2e52, #164d78);
+  box-shadow: 0 7px 16px rgba(11, 46, 82, 0.17);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.register-page .primary.full:hover {
+  box-shadow: 0 10px 22px rgba(11, 46, 82, 0.24);
+  transform: translateY(-1px);
+}
+
+.register-page .secondary.full {
+  min-height: 45px;
+  border-radius: 10px;
+  border-color: #e0c78e;
+  color: #173b5d;
+}
+
+.register-page .link-button {
+  font-size: 12px;
+  margin-top: 14px;
+}
+
+.register-page .login-error {
+  color: #b42318;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .register-page {
+    padding: 0;
+  }
+
+  .register-page .login-card {
+    min-height: 100vh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .register-page .login-form {
+    padding: 32px 24px;
+  }
+
+  .register-page .login-heading h1 {
+    font-size: 26px;
+  }
+}
+
+
+/* Tela de cadastro TLC */
+.register-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  background: #f1f4f8;
+  color: #182943;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.register-card {
+  width: 100%;
+  max-width: 460px;
+  box-sizing: border-box;
+  padding: 36px 40px 26px;
+  background: #ffffff;
+  border: 1px solid #e7ebf1;
+  border-radius: 18px;
+  box-shadow: 0 12px 38px rgba(25, 43, 69, 0.08);
+}
+
+.register-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.register-book {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #172d50;
+}
+
+.register-header h1 {
+  margin: 0 0 10px;
+  color: #172d50;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.register-header p {
+  margin: 0;
+  color: #748094;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.register-form label {
+  margin-top: 7px;
+  color: #26364d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.register-form input {
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid #dce2eb;
+  border-radius: 8px;
+  outline: none;
+  background: #ffffff;
+  color: #182943;
+  font: inherit;
+  font-size: 14px;
+}
+
+.register-form input::placeholder {
+  color: #a0a9b7;
+}
+
+.register-form input:focus {
+  border-color: #263f66;
+  box-shadow: 0 0 0 3px rgba(38, 63, 102, 0.1);
+}
+
+.register-submit {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 15px;
+  border: 0;
+  border-radius: 8px;
+  background: #172d50;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.register-submit:hover {
+  background: #223e68;
+}
+
+.register-login {
+  margin: 12px 0 0;
+  text-align: center;
+  color: #7b8697;
+  font-size: 13px;
+}
+
+.register-login button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #172d50;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.register-error {
+  margin: 8px 0 0;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.register-footer {
+  margin-top: 25px;
+  padding-top: 18px;
+  border-top: 1px solid #edf0f4;
+  text-align: center;
+  color: #8a94a3;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+}
+
+@media (max-width: 480px) {
+  .register-card {
+    padding: 28px 22px 22px;
+  }
+
+  .register-header h1 {
+    font-size: 24px;
+  }
+}
+
+
+/* Ajustes finais do cadastro: aproveitar a altura da janela */
+.register-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px 24px;
+  overflow-x: hidden;
+}
+
+.register-card {
+  width: min(100%, 620px);
+  max-width: 620px;
+  padding: 22px 36px 16px;
+  border-radius: 18px;
+}
+
+.register-header {
+  margin-bottom: 14px;
+}
+
+.register-book {
+  width: 54px;
+  height: 54px;
+  margin-bottom: 10px;
+}
+
+.register-header h1 {
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+
+.register-header p {
+  line-height: 1.4;
+}
+
+.register-form {
+  gap: 5px;
+}
+
+.register-form label {
+  margin-top: 4px;
+}
+
+.register-form input {
+  min-height: 40px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.register-submit {
+  min-height: 44px;
+  margin-top: 10px;
+}
+
+.register-login {
+  margin-top: 8px;
+}
+
+.register-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+@media (max-height: 800px) {
+  .register-page {
+    align-items: flex-start;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .register-card {
+    padding-top: 16px;
+    padding-bottom: 12px;
+  }
+
+  .register-header {
+    margin-bottom: 10px;
+  }
+
+  .register-book {
+    width: 46px;
+    height: 46px;
+    margin-bottom: 8px;
+  }
+
+  .register-form {
+    gap: 4px;
+  }
+
+  .register-form label {
+    margin-top: 2px;
+  }
+
+  .register-form input {
+    min-height: 36px;
+  }
+
+  .register-footer {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+}
+
+
+/* Correção do alinhamento horizontal do cadastro */
+.register-page {
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.register-card {
+  flex: 0 1 620px;
+  width: min(620px, 100%);
+  margin-left: auto;
+  margin-right: auto;
+}
+

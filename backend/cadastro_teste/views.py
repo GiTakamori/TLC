@@ -244,3 +244,48 @@ def member_profile(request):
         },
         status=status.HTTP_200_OK,
     )
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def change_password(request):
+    current_password = request.data.get("current_password", "")
+    new_password = request.data.get("new_password", "")
+
+    if not isinstance(current_password, str) or not isinstance(new_password, str):
+        return Response(
+            {"error": "Informe a senha atual e a nova senha."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if not current_password or not new_password:
+        return Response(
+            {"error": "Informe a senha atual e a nova senha."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if not request.user.check_password(current_password):
+        return Response(
+            {"error": "A senha atual está incorreta."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if len(new_password) < 8:
+        return Response(
+            {"error": "A nova senha deve ter pelo menos 8 caracteres."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if current_password == new_password:
+        return Response(
+            {"error": "A nova senha deve ser diferente da senha atual."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    request.user.set_password(new_password)
+    request.user.save(update_fields=["password"])
+
+    return Response(
+        {"message": "Senha alterada com sucesso."},
+        status=status.HTTP_200_OK,
+    )
+
