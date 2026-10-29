@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft, ArrowRight, Bell, BookOpen, Building2, CheckCircle2,
@@ -23,11 +23,49 @@ const mockTopics = [
 ];
 
 function App() {
-    const [screen, setScreen] = useState("login");
-    const [role, setRole] = useState("member");
-    const [selected, setSelected] = useState(null);
-    const [successMessage, setSuccessMessage] = useState("");
-    const go = (next) => setScreen(next);
+  const [screen, setScreen] = useState("login");
+  const [role, setRole] = useState("member");
+  const [selected, setSelected] = useState(null);
+  const [successMessage, setSuccessMessage] = useState("");
+
+  // Registra a tela inicial no histórico do navegador.
+  useEffect(() => {
+    window.history.replaceState(
+      { screen: "login", selected: null },
+      "",
+      window.location.href
+    );
+
+    const handlePopState = (event) => {
+      const previousState = event.state;
+
+      if (previousState?.screen) {
+        setScreen(previousState.screen);
+        setSelected(previousState.selected ?? null);
+      } else {
+        setScreen("login");
+        setSelected(null);
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
+  // Troca de tela e registra a navegação no histórico.
+  const go = (next, nextSelected = selected) => {
+    window.history.pushState(
+      { screen: next, selected: nextSelected },
+      "",
+      window.location.href
+    );
+
+    setScreen(next);
+    setSelected(nextSelected);
+  };
   
     const handleRegister = async ({ full_name, email, phone, password }) => {
       const response = await fetch("http://127.0.0.1:8000/api/cadastro/", {
@@ -81,14 +119,14 @@ function App() {
 
 
   if (screen === "church") {
-    return <ChurchDashboard onLogout={() => go("login")} onOpenCourse={(course) => { setSelected(course); go("content"); }} />;
+    return <ChurchDashboard onLogout={() => go("login")} onOpenCourse={(course) => go("content", course)} />;
   }
 
   return (
     <Shell screen={screen} go={go} onLogout={() => go("login")}>
       {screen === "home" && <HomePage go={go} />}
-      {screen === "courses" && <CoursesPage onOpen={(c) => { setSelected(c); go("content"); }} />}
-      {screen === "materials" && <CoursesPage onOpen={(c) => { setSelected(c); go("content"); }} materialsOnly />}
+      {screen === "courses" && <CoursesPage onOpen={(c) => go("content", c)} />}
+      {screen === "materials" && <CoursesPage onOpen={(c) => go("content", c)} materialsOnly />}
       {screen === "content" && <ContentPage course={selected || mockCourses[1]} go={go} />}
       {screen === "forum" && <ForumPage />}
       {screen === "profile" && <ProfilePage />}
