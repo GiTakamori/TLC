@@ -405,3 +405,12 @@
   margin-right: auto;
 }
 
+
+.login-success { color: #16803c; background: #e8f7ec; border: 1px solid #b7e4c2; padding: 10px 12px; border-radius: 8px; margin-top: 10px; font-size: 14px; }
+
+/* Ajuste de espacamento no login */
+.login-form { gap: 10px; }
+.login-form .input-wrap { flex-shrink: 0; }
+.login-form button.primary.full { margin-top: 6px; }
+
+.login-form > .primary.full { margin-top: 12px; }

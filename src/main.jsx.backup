@@ -9,60 +9,72 @@ import {
 import "./styles.css";
 
 const mockCourses = [
-  { id: 1, title: "Espiritualidade Cristã", category: "Espiritualidade", desc: "Fortaleça sua vida espiritual e aprofunde seu relacionamento com Deus.", type: "Vídeo", meta: "12 min", color: "blue", image: "https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=700&q=80" },
-  { id: 2, title: "Manual do TLC", category: "Manual do TLC", desc: "Conheça o manual oficial do Movimento TLC e sua missão.", type: "PDF", meta: "12 MB", color: "green", image: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=700&q=80" },
-  { id: 3, title: "Capela", category: "Capela", desc: "Orientações e materiais para a vivência da fé na prática.", type: "PDF", meta: "8 MB", color: "purple", image: "https://images.unsplash.com/photo-1438032005730-c779502df39b?auto=format&fit=crop&w=700&q=80" },
-  { id: 4, title: "Cozinha", category: "Cozinha", desc: "Dicas e orientações para a organização da cozinha do TLC.", type: "Vídeo", meta: "15 min", color: "orange", image: "https://images.unsplash.com/photo-1515003197210-e0cd71810b5f?auto=format&fit=crop&w=700&q=80" }
+  { id: 1, title: "Espiritualidade CristÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£", category: "Espiritualidade", desc: "FortaleÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§a sua vida espiritual e aprofunde seu relacionamento com Deus.", type: "VÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­deo", meta: "12 min", color: "blue", image: "https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=700&q=80" },
+  { id: 2, title: "Manual do TLC", category: "Manual do TLC", desc: "ConheÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§a o manual oficial do Movimento TLC e sua missÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o.", type: "PDF", meta: "12 MB", color: "green", image: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=700&q=80" },
+  { id: 3, title: "Capela", category: "Capela", desc: "OrientaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes e materiais para a vivÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âªncia da fÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© na prÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡tica.", type: "PDF", meta: "8 MB", color: "purple", image: "https://images.unsplash.com/photo-1438032005730-c779502df39b?auto=format&fit=crop&w=700&q=80" },
+  { id: 4, title: "Cozinha", category: "Cozinha", desc: "Dicas e orientaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes para a organizaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o da cozinha do TLC.", type: "VÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­deo", meta: "15 min", color: "orange", image: "https://images.unsplash.com/photo-1515003197210-e0cd71810b5f?auto=format&fit=crop&w=700&q=80" }
 ];
 
 const mockTopics = [
-  ["AM", "Qual a melhor forma de aplicar o conteúdo da Espiritualidade na rotina do TLC?", "Ana Martins", "2h atrás", "5 respostas"],
-  ["RC", "Dúvidas sobre o material da Capela", "Rafael Costa", "4h atrás", "3 respostas"],
-  ["LS", "Compartilhando uma experiência", "Larissa Silva", "6h atrás", "7 respostas"],
-  ["ET", "Sugestão de tema para os próximos cursos", "Eduardo Teles", "8h atrás", "2 respostas"]
+  ["AM", "Qual a melhor forma de aplicar o conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo da Espiritualidade na rotina do TLC?", "Ana Martins", "2h atrÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡s", "5 respostas"],
+  ["RC", "DÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºvidas sobre o material da Capela", "Rafael Costa", "4h atrÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡s", "3 respostas"],
+  ["LS", "Compartilhando uma experiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âªncia", "Larissa Silva", "6h atrÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡s", "7 respostas"],
+  ["ET", "SugestÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o de tema para os prÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³ximos cursos", "Eduardo Teles", "8h atrÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡s", "2 respostas"]
 ];
 
 function App() {
     const [screen, setScreen] = useState("login");
     const [role, setRole] = useState("member");
     const [selected, setSelected] = useState(null);
+    const [successMessage, setSuccessMessage] = useState("");
     const go = (next) => setScreen(next);
   
-    const handleLogin = async (identifier, password) => {
-      try {
-        const response = await fetch("http://127.0.0.1:8000/api/login/", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            identifier: identifier,
-            password: password,
-          }),
-        });
-    
-        const data = await response.json();
-    
-        if (!response.ok) {
-          throw new Error(
-            data.error || "Não foi possível realizar o login."
-          );
-        }
-    
-        localStorage.setItem("tlc_token", data.token);
-    
-        go("home");
-      } catch (error) {
-        throw error;
+    const handleRegister = async ({ full_name, email, phone, password }) => {
+      const response = await fetch("http://127.0.0.1:8000/api/cadastro/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ full_name, email, phone, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        const details = data.error || data.detail || Object.values(data).flat().join(" ");
+        throw new Error(details || "NÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o foi possÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­vel criar a conta.");
       }
+
+      setSuccessMessage("Cadastro realizado com sucesso! Agora entre com seu e-mail e senha.");
+      go("login");
     };
- 
+    const handleLogin = async (identifier, password) => {
+      const response = await fetch("http://127.0.0.1:8000/api/login/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Não foi possível realizar o login.");
+      }
+
+      if (data.token) {
+        localStorage.setItem("tlc_token", data.token);
+      }
+
+      go(role === "church" ? "church" : "home");
+    };
+   if (screen === "register") { return <Register onBack={() => go("login")} onRegister={handleRegister} />; }
+
    if (screen === "login") {
     return (
       <Login
         role={role}
         setRole={setRole}
         onLogin={handleLogin}
+        go={go}
+        successMessage={successMessage}
       />
     );
   }
@@ -84,7 +96,7 @@ function App() {
   );
 }
 
-function Login({ role, setRole, onLogin }) {
+function Login({ role, setRole, onLogin, go, successMessage }) {
   const [showPassword, setShowPassword] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -95,7 +107,7 @@ function Login({ role, setRole, onLogin }) {
     try {
       await onLogin(identifier, password);
     } catch (error) {
-      setError(error.message || "Não foi possível realizar o login.");
+      setError(error.message || "NÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o foi possÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­vel realizar o login.");
     }
   };
 
@@ -103,16 +115,16 @@ function Login({ role, setRole, onLogin }) {
     <div className="login-page">
       <div className="login-card">
         <div className="login-brand">
-          <div className="brand-mark large">✚<span>TLC</span></div>
+          <div className="brand-mark large">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡<span>TLC</span></div>
           <div className="brand-caption">MOVIMENTO TLC</div>
-          <div className="brand-slogan">Juntos na formação<br />de líderes para um<br />mundo melhor.</div>
+          <div className="brand-slogan">Juntos na formaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o<br />de lÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­deres para um<br />mundo melhor.</div>
         </div>
 
         <div className="login-form">
           <div className="login-heading">
-            <div className="brand-mark compact">✚ <span>TLC</span></div>
+            <div className="brand-mark compact">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ <span>TLC</span></div>
             <h1>Bem-vindo(a)!</h1>
-            <p>Faça login para acessar seus cursos e materiais.</p>
+            <p>FaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§a login para acessar seus cursos e materiais.</p>
           </div>
 
           <div className="role-switch">
@@ -140,7 +152,7 @@ function Login({ role, setRole, onLogin }) {
            <LockKeyhole size={17} />
            <input
              type={showPassword ? "text" : "password"}
-             placeholder="••••••••"
+             placeholder="ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢"
              value={password}
              onChange={(e) => setPassword(e.target.value)}
            />
@@ -155,14 +167,87 @@ function Login({ role, setRole, onLogin }) {
 
           <button className="primary full" onClick={handleSubmit}>Entrar</button>
           {error && <p className="login-error">{error}</p>}
+          {successMessage && <p className="login-success">{successMessage}</p>}
           <button className="link-button">Esqueceu sua senha?</button>
 
           <div className="or"><span>ou</span></div>
-          <button className="secondary full" onClick={onLogin}>{role === "church" ? "Solicitar acesso da igreja" : "Criar uma conta"}</button>
+          <button className="secondary full" onClick={role === "church" ? onLogin : () => go("register")}>{role === "church" ? "Solicitar acesso da igreja" : "Criar uma conta"}</button>
           <p className="demo-note">Demo: qualquer e-mail e senha entram no sistema.</p>
         </div>
       </div>
     </div>
+  );
+}
+
+
+function Register({ onBack, onRegister }) {
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+
+    if (password.length < 8) {
+      setError("A senha precisa ter pelo menos 8 caracteres.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("As senhas nÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o coincidem.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await onRegister({ full_name: fullName, email, phone, password });
+    } catch (err) {
+      const detail = err?.message || "NÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o foi possÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­vel criar a conta.";
+      setError(detail);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <main className="register-page">
+      <section className="register-card">
+        <header className="register-header">
+          <div className="register-book"><BookOpen size={34} color="#ffffff" strokeWidth={1.8} /></div>
+          <h1>FaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§a parte da TLC</h1>
+          <p>Crie sua conta e comece sua jornada de aprendizado.</p>
+        </header>
+
+        <form className="register-form" onSubmit={handleSubmit}>
+          <label htmlFor="register-name">Nome completo</label>
+          <input id="register-name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Digite seu nome completo" autoComplete="name" required />
+
+          <label htmlFor="register-email">E-mail</label>
+          <input id="register-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="seu@email.com" autoComplete="email" required />
+
+          <label htmlFor="register-phone">Telefone</label>
+          <input id="register-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="(DDD) 00000-0000" autoComplete="tel" required />
+
+          <label htmlFor="register-password">Senha</label>
+          <input id="register-password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Crie uma senha (mÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­n. 8 caracteres)" autoComplete="new-password" minLength={8} required />
+
+          <label htmlFor="register-confirm">Confirmar senha</label>
+          <input id="register-confirm" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Digite a senha novamente" autoComplete="new-password" required />
+
+          {error && <p className="register-error">{error}</p>}
+          <button className="register-submit" type="submit" disabled={submitting}>{submitting ? "Criando conta..." : "Criar minha conta"}</button>
+          <p className="register-login">JÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ tem uma conta? <button type="button" onClick={onBack}>Entrar</button></p>
+        </form>
+
+        <footer className="register-footer">Aprender ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· Crescer ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· Compartilhar</footer>
+      </section>
+    </main>
   );
 }
 
@@ -171,12 +256,12 @@ function Shell({ screen, go, onLogout, children }) {
     <div className="app">
       <header className="topbar">
         <button className="mobile-menu"><Menu size={20}/></button>
-        <button className="logo-button" onClick={() => go("home")}><span className="logo-plus">✚</span> TLC</button>
+        <button className="logo-button" onClick={() => go("home")}><span className="logo-plus">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡</span> TLC</button>
         <nav>
-          <button className={screen === "home" ? "active" : ""} onClick={() => go("home")}>Início</button>
+          <button className={screen === "home" ? "active" : ""} onClick={() => go("home")}>InÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­cio</button>
           <button className={screen === "courses" ? "active" : ""} onClick={() => go("courses")}>Cursos</button>
           <button className={screen === "materials" ? "active" : ""} onClick={() => go("materials")}>Materiais</button>
-          <button className={screen === "forum" ? "active" : ""} onClick={() => go("forum")}>Fórum</button>
+          <button className={screen === "forum" ? "active" : ""} onClick={() => go("forum")}>FÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³rum</button>
         </nav>
         <div className="top-actions">
           <Search size={19}/><Bell size={19}/><button className="avatar" onClick={() => go("profile")}>JS</button>
@@ -193,17 +278,17 @@ function HomePage({ go }) {
     <div className="container">
       <section className="hero">
         <div>
-          <h1>Formação que<br /><strong>fortalece a missão.</strong></h1>
+          <h1>FormaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o que<br /><strong>fortalece a missÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o.</strong></h1>
           <p>Acesse cursos e materiais oficiais do Movimento TLC<br />e caminhe com a gente nessa jornada.</p>
-          <button className="white-button" onClick={() => go("courses")}>Explorar conteúdos <ArrowRight size={16}/></button>
+          <button className="white-button" onClick={() => go("courses")}>Explorar conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdos <ArrowRight size={16}/></button>
         </div>
-        <div className="hero-art">✦</div>
+        <div className="hero-art">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦</div>
       </section>
 
       <SearchBox placeholder="Buscar cursos, materiais ou temas..." />
 
       <section>
-        <div className="section-title"><h2>Conteúdos em destaque</h2><button onClick={() => go("courses")}>Ver todos <ChevronRight size={15}/></button></div>
+        <div className="section-title"><h2>ConteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdos em destaque</h2><button onClick={() => go("courses")}>Ver todos <ChevronRight size={15}/></button></div>
         <div className="feature-grid">
           {mockCourses.map(c => <FeatureCard key={c.id} course={c} onClick={() => go("courses")} />)}
           <FeatureCard course={{title:"Outros temas", category:"Outros temas", color:"gray"}} onClick={() => go("courses")} />
@@ -237,7 +322,7 @@ function CoursesPage({ onOpen, materialsOnly = false }) {
         {categories.map(x => <button key={x} className={category === x ? "active" : ""} onClick={() => setCategory(x)}>{x}</button>)}
       </aside>
       <section className="content-area">
-        <div className="page-heading"><div><h1>{materialsOnly ? "Materiais" : "Cursos"}</h1><p>Explore os conteúdos disponíveis e escolha o que mais faz sentido para você.</p></div></div>
+        <div className="page-heading"><div><h1>{materialsOnly ? "Materiais" : "Cursos"}</h1><p>Explore os conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdos disponÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­veis e escolha o que mais faz sentido para vocÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âª.</p></div></div>
         <div className="course-list">
           {filtered.map(c => <CourseRow key={c.id} course={c} onOpen={() => onOpen(c)} />)}
         </div>
@@ -262,12 +347,12 @@ function ContentPage({ course, go }) {
       <button className="back-button" onClick={() => go("courses")}><ArrowLeft size={16}/> Voltar</button>
       <section className="content-card">
         <div className="content-cover"><img src={course.image} alt="" /><div className="cover-title">{course.title}</div></div>
-        <div className="content-detail"><h1>{course.title}</h1><p>{course.desc}</p><div className="badges"><span><FileText size={14}/> {course.type}</span><span>{course.meta}</span></div><button className="primary">{course.type === "PDF" ? <><Download size={17}/> Baixar PDF</> : <><PlayCircle size={17}/> Assistir vídeo</>}</button></div>
+        <div className="content-detail"><h1>{course.title}</h1><p>{course.desc}</p><div className="badges"><span><FileText size={14}/> {course.type}</span><span>{course.meta}</span></div><button className="primary">{course.type === "PDF" ? <><Download size={17}/> Baixar PDF</> : <><PlayCircle size={17}/> Assistir vÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­deo</>}</button></div>
       </section>
-      <h2 className="subheading">Conteúdos relacionados</h2>
+      <h2 className="subheading">ConteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdos relacionados</h2>
       <div className="related">
-        <button><PlayCircle size={25}/><span><b>Vídeo: Introdução ao {course.title}</b><small>12 min</small></span><ArrowRight size={16}/></button>
-        <button><PlayCircle size={25}/><span><b>Quiz: O que você aprendeu?</b><small>10 perguntas</small></span><ArrowRight size={16}/></button>
+        <button><PlayCircle size={25}/><span><b>VÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­deo: IntroduÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o ao {course.title}</b><small>12 min</small></span><ArrowRight size={16}/></button>
+        <button><PlayCircle size={25}/><span><b>Quiz: O que vocÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âª aprendeu?</b><small>10 perguntas</small></span><ArrowRight size={16}/></button>
       </div>
     </div>
   );
@@ -277,16 +362,16 @@ function ForumPage() {
   const [showNew, setShowNew] = useState(false);
   return (
     <div className="container">
-      <div className="forum-head"><div><h1>Fórum</h1><p>Troque ideias, tire dúvidas e compartilhe experiências com outros participantes.</p></div><button className="primary" onClick={() => setShowNew(true)}><Plus size={17}/> Novo tópico</button></div>
-      <div className="tabs"><button className="active">Todos</button><button>Dúvidas</button><button>Compartilhamentos</button><button>Discussões</button></div>
-      <div className="topic-list">{mockTopics.map(([initials, title, name, time, replies]) => <button className="topic" key={title}><span className="topic-avatar">{initials}</span><span><b>{title}</b><small>{name} · {time} · {replies}</small></span><ArrowRight size={17}/></button>)}</div>
-      {showNew && <Modal title="Novo tópico" onClose={() => setShowNew(false)}><input className="plain-input" placeholder="Título do tópico"/><textarea className="plain-input" placeholder="Escreva sua mensagem..." rows="5"/><button className="primary full" onClick={() => setShowNew(false)}>Publicar tópico</button></Modal>}
+      <div className="forum-head"><div><h1>FÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³rum</h1><p>Troque ideias, tire dÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºvidas e compartilhe experiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âªncias com outros participantes.</p></div><button className="primary" onClick={() => setShowNew(true)}><Plus size={17}/> Novo tÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³pico</button></div>
+      <div className="tabs"><button className="active">Todos</button><button>DÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºvidas</button><button>Compartilhamentos</button><button>DiscussÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes</button></div>
+      <div className="topic-list">{mockTopics.map(([initials, title, name, time, replies]) => <button className="topic" key={title}><span className="topic-avatar">{initials}</span><span><b>{title}</b><small>{name} ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· {time} ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· {replies}</small></span><ArrowRight size={17}/></button>)}</div>
+      {showNew && <Modal title="Novo tÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³pico" onClose={() => setShowNew(false)}><input className="plain-input" placeholder="TÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­tulo do tÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³pico"/><textarea className="plain-input" placeholder="Escreva sua mensagem..." rows="5"/><button className="primary full" onClick={() => setShowNew(false)}>Publicar tÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³pico</button></Modal>}
     </div>
   );
 }
 
 function ProfilePage() {
-  return <div className="container narrow"><div className="profile-card"><div className="profile-avatar">JS</div><h1>João Silva</h1><p>Participante • Movimento TLC</p><div className="profile-actions"><button><Settings size={17}/> Configurações</button><button><ShieldCheck size={17}/> Privacidade e segurança</button></div></div></div>;
+  return <div className="container narrow"><div className="profile-card"><div className="profile-avatar">JS</div><h1>JoÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o Silva</h1><p>Participante ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· Movimento TLC</p><div className="profile-actions"><button><Settings size={17}/> ConfiguraÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes</button><button><ShieldCheck size={17}/> Privacidade e seguranÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§a</button></div></div></div>;
 }
 
 function ChurchDashboard({ onLogout, onOpenCourse }) {
@@ -303,12 +388,12 @@ function ChurchDashboard({ onLogout, onOpenCourse }) {
   const [siteInfo, setSiteInfo] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("tlc_church_site") || "null") || {
-        name: "Paróquia São José",
-        description: "Conteúdos oficiais e formações do TLC.",
+        name: "ParÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³quia SÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o JosÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©",
+        description: "ConteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdos oficiais e formaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes do TLC.",
         image: ""
       };
     } catch {
-      return { name: "Paróquia São José", description: "Conteúdos oficiais e formações do TLC.", image: "" };
+      return { name: "ParÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³quia SÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o JosÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©", description: "ConteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdos oficiais e formaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes do TLC.", image: "" };
     }
   });
 
@@ -334,7 +419,7 @@ function ChurchDashboard({ onLogout, onOpenCourse }) {
   };
 
   const removeContent = (id) => {
-    if (window.confirm("Deseja realmente excluir este conteúdo?")) {
+    if (window.confirm("Deseja realmente excluir este conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo?")) {
       saveContents(contents.filter(c => c.id !== id));
     }
   };
@@ -345,11 +430,11 @@ function ChurchDashboard({ onLogout, onOpenCourse }) {
   return (
     <div className="app">
       <header className="topbar">
-        <button className="logo-button"><span className="logo-plus">✚</span> TLC <small>• IGREJA</small></button>
+        <button className="logo-button"><span className="logo-plus">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡</span> TLC <small>ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· IGREJA</small></button>
         <nav>
           <button className={tab==="overview"?"active":""} onClick={()=>setTab("overview")}>Dashboard</button>
           <button className={tab==="members"?"active":""} onClick={()=>setTab("members")}>Membros</button>
-          <button className={tab==="courses"?"active":""} onClick={()=>setTab("courses")}>Conteúdos</button>
+          <button className={tab==="courses"?"active":""} onClick={()=>setTab("courses")}>ConteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdos</button>
           <button className={tab==="site"?"active":""} onClick={()=>setTab("site")}>Igreja</button>
         </nav>
         <div className="top-actions"><Bell size={19}/><button className="avatar">IG</button><button className="logout-mini" onClick={onLogout}><LogOut size={16}/></button></div>
@@ -373,27 +458,27 @@ function ChurchDashboard({ onLogout, onOpenCourse }) {
             <>
               <div className="stats">
                 <Stat icon={<Users/>} label="Participantes ativos" value="128"/>
-                <Stat icon={<BookOpen/>} label="Conteúdos publicados" value={totalPublished}/>
+                <Stat icon={<BookOpen/>} label="ConteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdos publicados" value={totalPublished}/>
                 <Stat icon={<FileText/>} label="Materiais da igreja" value={contents.filter(c => c.kind !== "curso").length}/>
-                <Stat icon={<Video/>} label="Vídeos e cursos" value={contents.filter(c => c.kind === "curso" || c.type === "Vídeo").length}/>
+                <Stat icon={<Video/>} label="VÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­deos e cursos" value={contents.filter(c => c.kind === "curso" || c.type === "VÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­deo").length}/>
               </div>
 
               <div className="two-cols">
                 <div className="panel">
-                  <h2>Conteúdos recentes</h2>
+                  <h2>ConteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdos recentes</h2>
                   {contents.length === 0 ? (
                     <div className="empty-state">
                       <BookOpen size={28}/>
-                      <b>Nenhum conteúdo cadastrado ainda</b>
-                      <span>Adicione cursos, vídeos, PDFs ou imagens para disponibilizá-los aos usuários.</span>
-                      <button className="primary" onClick={() => setTab("courses")}><Plus size={16}/> Adicionar conteúdo</button>
+                      <b>Nenhum conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo cadastrado ainda</b>
+                      <span>Adicione cursos, vÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­deos, PDFs ou imagens para disponibilizÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡-los aos usuÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡rios.</span>
+                      <button className="primary" onClick={() => setTab("courses")}><Plus size={16}/> Adicionar conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo</button>
                     </div>
                   ) : (
                     <div className="church-content-mini">
                       {contents.slice(0, 4).map(c => (
                         <div className="church-content-item" key={c.id}>
                           <img src={c.image || churchImage} alt="" />
-                          <div><b>{c.title}</b><small>{c.category} · {c.type}</small></div>
+                          <div><b>{c.title}</b><small>{c.category} ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· {c.type}</small></div>
                           <button onClick={() => { setEditing(c); setTab("courses"); }}><Settings size={15}/></button>
                         </div>
                       ))}
@@ -402,8 +487,8 @@ function ChurchDashboard({ onLogout, onOpenCourse }) {
                 </div>
 
                 <div className="panel">
-                  <h2>Ações rápidas</h2>
-                  <button className="quick" onClick={() => { setEditing({}); setTab("courses"); }}><Plus/> Adicionar conteúdo <ArrowRight/></button>
+                  <h2>AÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes rÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡pidas</h2>
+                  <button className="quick" onClick={() => { setEditing({}); setTab("courses"); }}><Plus/> Adicionar conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo <ArrowRight/></button>
                   <button className="quick" onClick={() => setTab("site")}><Building2/> Administrar igreja <ArrowRight/></button>
                   <button className="quick" onClick={() => setTab("members")}><Users/> Ver participantes <ArrowRight/></button>
                 </div>
@@ -459,12 +544,12 @@ function ChurchContentManager({ contents, onAdd, onEdit, onRemove, onOpenCourse 
   return (
     <div>
       <div className="church-section-head">
-        <div><h2>Gerenciar conteúdos</h2><p>Cadastre e administre os conteúdos que a igreja disponibilizará no site.</p></div>
-        <button className="primary" onClick={onAdd}><Plus size={17}/> Novo conteúdo</button>
+        <div><h2>Gerenciar conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdos</h2><p>Cadastre e administre os conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdos que a igreja disponibilizarÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ no site.</p></div>
+        <button className="primary" onClick={onAdd}><Plus size={17}/> Novo conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo</button>
       </div>
 
       <div className="content-tools">
-        <div className="search-box"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar conteúdo..." /></div>
+        <div className="search-box"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo..." /></div>
         <select value={category} onChange={e => setCategory(e.target.value)}>
           {categories.map(c => <option key={c}>{c}</option>)}
         </select>
@@ -477,7 +562,7 @@ function ChurchContentManager({ contents, onAdd, onEdit, onRemove, onOpenCourse 
             <div className="church-admin-info">
               <div className="admin-tags"><span>{c.category || "Outros temas"}</span><span>{c.type || "Material"}</span>{c.source === "oficial" && <span>Oficial</span>}</div>
               <h3>{c.title}</h3>
-              <p>{c.desc || "Conteúdo disponibilizado pela igreja."}</p>
+              <p>{c.desc || "ConteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo disponibilizado pela igreja."}</p>
             </div>
             <div className="admin-actions">
               {c.source === "oficial" ? (
@@ -491,7 +576,7 @@ function ChurchContentManager({ contents, onAdd, onEdit, onRemove, onOpenCourse 
             </div>
           </div>
         ))}
-        {filtered.length === 0 && <div className="empty-state"><Search size={28}/><b>Nenhum conteúdo encontrado</b><span>Tente outra busca ou cadastre um novo conteúdo.</span></div>}
+        {filtered.length === 0 && <div className="empty-state"><Search size={28}/><b>Nenhum conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo encontrado</b><span>Tente outra busca ou cadastre um novo conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo.</span></div>}
       </div>
     </div>
   );
@@ -528,28 +613,28 @@ function ChurchContentForm({ initial, defaultImage, onClose, onSave }) {
   return (
     <div className="modal-backdrop">
       <form className="modal church-content-modal" onSubmit={handleSubmit}>
-        <div className="modal-head"><h2>{initial.id ? "Editar conteúdo" : "Adicionar conteúdo"}</h2><button type="button" onClick={onClose}><X/></button></div>
+        <div className="modal-head"><h2>{initial.id ? "Editar conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo" : "Adicionar conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo"}</h2><button type="button" onClick={onClose}><X/></button></div>
 
         <div className="form-grid">
-          <label>Título<input className="plain-input" value={form.title} onChange={e => update("title", e.target.value)} placeholder="Ex.: Formação de líderes" required /></label>
+          <label>TÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­tulo<input className="plain-input" value={form.title} onChange={e => update("title", e.target.value)} placeholder="Ex.: FormaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o de lÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­deres" required /></label>
           <label>Categoria<select className="plain-input" value={form.category} onChange={e => update("category", e.target.value)}>{["Espiritualidade","Manual do TLC","Capela","Cozinha","Outros temas"].map(c=><option key={c}>{c}</option>)}</select></label>
-          <label>Tipo<select className="plain-input" value={form.type} onChange={e => update("type", e.target.value)}><option>PDF</option><option>Vídeo</option><option>Imagem</option></select></label>
-          <label>Tipo de conteúdo<select className="plain-input" value={form.kind} onChange={e => update("kind", e.target.value)}><option value="material">Material</option><option value="curso">Curso</option></select></label>
+          <label>Tipo<select className="plain-input" value={form.type} onChange={e => update("type", e.target.value)}><option>PDF</option><option>VÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­deo</option><option>Imagem</option></select></label>
+          <label>Tipo de conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo<select className="plain-input" value={form.kind} onChange={e => update("kind", e.target.value)}><option value="material">Material</option><option value="curso">Curso</option></select></label>
         </div>
 
-        <label>Descrição<textarea className="plain-input" rows="4" value={form.desc} onChange={e => update("desc", e.target.value)} placeholder="Descreva o conteúdo..." /></label>
+        <label>DescriÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o<textarea className="plain-input" rows="4" value={form.desc} onChange={e => update("desc", e.target.value)} placeholder="Descreva o conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo..." /></label>
 
         <div className="form-grid">
-          <label>Informação adicional<input className="plain-input" value={form.meta} onChange={e => update("meta", e.target.value)} placeholder="Ex.: 20 min ou 8 MB" /></label>
+          <label>InformaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o adicional<input className="plain-input" value={form.meta} onChange={e => update("meta", e.target.value)} placeholder="Ex.: 20 min ou 8 MB" /></label>
           <label>Arquivo<input className="plain-input" type="file" onChange={e => update("fileName", e.target.files?.[0]?.name || form.fileName)} /></label>
         </div>
 
         <label>Imagem/capa<input className="plain-input" type="file" accept="image/*" onChange={e => readImage(e.target.files?.[0])} /></label>
-        {form.image && <img className="form-image-preview" src={form.image} alt="Pré-visualização da capa" />}
+        {form.image && <img className="form-image-preview" src={form.image} alt="PrÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©-visualizaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o da capa" />}
 
-        <label className="check-line"><input type="checkbox" checked={form.published} onChange={e => update("published", e.target.checked)} /> Publicar conteúdo para os usuários</label>
+        <label className="check-line"><input type="checkbox" checked={form.published} onChange={e => update("published", e.target.checked)} /> Publicar conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo para os usuÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡rios</label>
 
-        <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancelar</button><button type="submit" className="primary"><CheckCircle2 size={16}/> Salvar conteúdo</button></div>
+        <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancelar</button><button type="submit" className="primary"><CheckCircle2 size={16}/> Salvar conteÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âºdo</button></div>
       </form>
     </div>
   );
@@ -575,20 +660,20 @@ function ChurchSiteManager({ siteInfo, onSave }) {
 
   return (
     <form className="church-site" onSubmit={save}>
-      <div className="church-section-head"><div><h2>Administrar igreja</h2><p>Atualize as informações que identificam a igreja dentro da plataforma.</p></div></div>
+      <div className="church-section-head"><div><h2>Administrar igreja</h2><p>Atualize as informaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes que identificam a igreja dentro da plataforma.</p></div></div>
       <div className="site-grid">
         <div className="panel">
           <label>Nome da igreja<input className="plain-input" value={form.name} onChange={e => setForm({...form, name:e.target.value})} /></label>
-          <label>Descrição<textarea className="plain-input" rows="5" value={form.description} onChange={e => setForm({...form, description:e.target.value})} /></label>
+          <label>DescriÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o<textarea className="plain-input" rows="5" value={form.description} onChange={e => setForm({...form, description:e.target.value})} /></label>
           <label>Imagem/logo da igreja<input className="plain-input" type="file" accept="image/*" onChange={e => readImage(e.target.files?.[0])} /></label>
-          <button className="primary" type="submit"><CheckCircle2 size={16}/> Salvar informações</button>
-          {saved && <span className="save-message">Informações salvas.</span>}
+          <button className="primary" type="submit"><CheckCircle2 size={16}/> Salvar informaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes</button>
+          {saved && <span className="save-message">InformaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes salvas.</span>}
         </div>
         <div className="panel site-preview">
-          <span className="eyebrow">PRÉ-VISUALIZAÇÃO</span>
+          <span className="eyebrow">PRÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â°-VISUALIZAÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢O</span>
           <img src={form.image || "https://images.unsplash.com/photo-1438032005730-c779502df39b?auto=format&fit=crop&w=700&q=80"} alt="" />
           <h2>{form.name || "Nome da igreja"}</h2>
-          <p>{form.description || "Descrição da igreja."}</p>
+          <p>{form.description || "DescriÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o da igreja."}</p>
         </div>
       </div>
     </form>
@@ -599,8 +684,13 @@ function Stat({icon,label,value}) { return <div className="stat"><div className=
 function Progress({label,value}) { return <div className="progress-row"><div><span>{label}</span><b>{value}%</b></div><div className="progress"><i style={{width:`${value}%`}}/></div></div> }
 function Members() {
   const members=[["AM","Ana Martins","ana@email.com","82%"],["RC","Rafael Costa","rafael@email.com","67%"],["LS","Larissa Silva","larissa@email.com","54%"],["ET","Eduardo Teles","eduardo@email.com","91%"]];
-  return <div className="panel"><div className="panel-title"><div><h2>Participantes</h2><p>Membros vinculados à igreja</p></div><button className="primary"><Plus size={16}/> Adicionar</button></div><div className="members">{members.map(m=><div className="member" key={m[1]}><span className="topic-avatar">{m[0]}</span><span><b>{m[1]}</b><small>{m[2]}</small></span><strong>{m[3]}</strong></div>)}</div></div>
+  return <div className="panel"><div className="panel-title"><div><h2>Participantes</h2><p>Membros vinculados ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â  igreja</p></div><button className="primary"><Plus size={16}/> Adicionar</button></div><div className="members">{members.map(m=><div className="member" key={m[1]}><span className="topic-avatar">{m[0]}</span><span><b>{m[1]}</b><small>{m[2]}</small></span><strong>{m[3]}</strong></div>)}</div></div>
 }
 function Modal({title,onClose,children}) { return <div className="modal-backdrop"><div className="modal"><div className="modal-head"><h2>{title}</h2><button onClick={onClose}><X/></button></div>{children}</div></div> }
 
 createRoot(document.getElementById("root")).render(<App />);
+
+
+
+
+

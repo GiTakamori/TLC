@@ -26,6 +26,7 @@ function App() {
     const [screen, setScreen] = useState("login");
     const [role, setRole] = useState("member");
     const [selected, setSelected] = useState(null);
+    const [successMessage, setSuccessMessage] = useState("");
     const go = (next) => setScreen(next);
   
     const handleRegister = async ({ full_name, email, phone, password }) => {
@@ -42,38 +43,28 @@ function App() {
         throw new Error(details || "Não foi possível criar a conta.");
       }
 
-      localStorage.setItem("tlc_token", data.token);
-      go("home");
+      setSuccessMessage("Cadastro realizado com sucesso! Agora entre com seu e-mail e senha.");
+      go("login");
     };
     const handleLogin = async (identifier, password) => {
-      try {
-        const response = await fetch("http://127.0.0.1:8000/api/login/", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            identifier: identifier,
-            password: password,
-          }),
-        });
-    
-        const data = await response.json();
-    
-        if (!response.ok) {
-          throw new Error(
-            data.error || "Não foi possível realizar o login."
-          );
-        }
-    
-        localStorage.setItem("tlc_token", data.token);
-    
-        go("home");
-      } catch (error) {
-        throw error;
+      const response = await fetch("http://127.0.0.1:8000/api/login/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Não foi possível realizar o login.");
       }
+
+      if (data.token) {
+        localStorage.setItem("tlc_token", data.token);
+      }
+
+      go(role === "church" ? "church" : "home");
     };
- 
    if (screen === "register") { return <Register onBack={() => go("login")} onRegister={handleRegister} />; }
 
    if (screen === "login") {
@@ -83,6 +74,7 @@ function App() {
         setRole={setRole}
         onLogin={handleLogin}
         go={go}
+        successMessage={successMessage}
       />
     );
   }
@@ -104,7 +96,7 @@ function App() {
   );
 }
 
-function Login({ role, setRole, onLogin, go }) {
+function Login({ role, setRole, onLogin, go, successMessage }) {
   const [showPassword, setShowPassword] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -175,6 +167,7 @@ function Login({ role, setRole, onLogin, go }) {
 
           <button className="primary full" onClick={handleSubmit}>Entrar</button>
           {error && <p className="login-error">{error}</p>}
+          {successMessage && <p className="login-success">{successMessage}</p>}
           <button className="link-button">Esqueceu sua senha?</button>
 
           <div className="or"><span>ou</span></div>
@@ -691,11 +684,12 @@ function Stat({icon,label,value}) { return <div className="stat"><div className=
 function Progress({label,value}) { return <div className="progress-row"><div><span>{label}</span><b>{value}%</b></div><div className="progress"><i style={{width:`${value}%`}}/></div></div> }
 function Members() {
   const members=[["AM","Ana Martins","ana@email.com","82%"],["RC","Rafael Costa","rafael@email.com","67%"],["LS","Larissa Silva","larissa@email.com","54%"],["ET","Eduardo Teles","eduardo@email.com","91%"]];
-  return <div className="panel"><div className="panel-title"><div><h2>Participantes</h2><p>Membros vinculados Ã  igreja</p></div><button className="primary"><Plus size={16}/> Adicionar</button></div><div className="members">{members.map(m=><div className="member" key={m[1]}><span className="topic-avatar">{m[0]}</span><span><b>{m[1]}</b><small>{m[2]}</small></span><strong>{m[3]}</strong></div>)}</div></div>
+  return <div className="panel"><div className="panel-title"><div><h2>Participantes</h2><p>Membros vinculados à igreja</p></div><button className="primary"><Plus size={16}/> Adicionar</button></div><div className="members">{members.map(m=><div className="member" key={m[1]}><span className="topic-avatar">{m[0]}</span><span><b>{m[1]}</b><small>{m[2]}</small></span><strong>{m[3]}</strong></div>)}</div></div>
 }
 function Modal({title,onClose,children}) { return <div className="modal-backdrop"><div className="modal"><div className="modal-head"><h2>{title}</h2><button onClick={onClose}><X/></button></div>{children}</div></div> }
 
 createRoot(document.getElementById("root")).render(<App />);
+
 
 
 
