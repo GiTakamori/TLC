@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
+import ProfilePage from "./profile.jsx";
 import {
   ArrowLeft, ArrowRight, Bell, BookOpen, Building2, CheckCircle2,
   ChevronRight, CircleUserRound, Download, Eye, FileText, Home,
@@ -408,9 +409,6 @@ function ForumPage() {
   );
 }
 
-function ProfilePage() {
-  return <div className="container narrow"><div className="profile-card"><div className="profile-avatar">JS</div><h1>João Silva</h1><p>Participante · Movimento TLC</p><div className="profile-actions"><button><Settings size={17}/> Configurações</button><button><ShieldCheck size={17}/> Privacidade e segurança</button></div></div></div>;
-}
 
 function ChurchDashboard({ onLogout, onOpenCourse }) {
   const [tab, setTab] = useState("overview");
