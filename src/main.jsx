@@ -210,7 +210,7 @@ function Login({ role, setRole, onLogin, go, successMessage }) {
           <button className="link-button">Esqueceu sua senha?</button>
 
           <div className="or"><span>ou</span></div>
-          <button className="secondary full" onClick={role === "church" ? onLogin : () => go("register")}>{role === "church" ? "Solicitar acesso da igreja" : "Criar uma conta"}</button>
+          {role !== "church" && <button className="secondary full" onClick={() => go("register")}>Criar uma conta</button>}
           <p className="demo-note">Demo: qualquer e-mail e senha entram no sistema.</p>
         </div>
       </div>
