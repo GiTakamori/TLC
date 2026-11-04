@@ -561,6 +561,44 @@
     margin-top: 0 !important;
   }
 }
+
+.modal {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    padding: 32px;
+    border-radius: 18px;
+    background: white;
+    color: #222;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.modal-row{
+  margin-top: 12px;
+  gap: 5px;
+  display: flex;
+  justify-content: center;
+}
+
+.modal p{
+  color: #666;
+  margin-bottom: 22px;
+}
+
+.modal-row button{
+  background: #172d50;
+  color: #fff;
+  min-width: 72px;
+  min-height: 36px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+}
+
+.modal-row button:hover{
+  background: #2f5894;
+}
+
 /* TESTE DE GRAVACAO */
 .login-page .login-card { outline: 3px solid #1685df; }
 .login-page .login-card { outline: none !important; }

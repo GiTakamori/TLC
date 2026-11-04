@@ -4,6 +4,7 @@ import { Settings, ShieldCheck, X, Camera, PencilLine, Save} from "lucide-react"
 
 export default function ProfilePage() {
     const [pictureModalOpen, setPictureModalOpen] = useState(false);
+    const [optionsModalOpen, setOptionsModalOpen] = useState(false);
     const [userName, setUserName] = useState("João Silva");
     const [inputName, setInputName] = useState(false);
     const [userPicture, setUserPicture] = useState(null);
@@ -26,6 +27,7 @@ export default function ProfilePage() {
     function closeModal() {
         setPictureModalOpen(false);
         setPreviewPicture(null);
+        setOptionsModalOpen(false);
     }
 
     return (
@@ -66,7 +68,7 @@ export default function ProfilePage() {
                 <p>Participante • Movimento TLC</p>
 
                 <div className="profile-actions">
-                    <button onClick={() => console.log("Configurações")}>
+                    <button onClick={() => setOptionsModalOpen(true)}>
                         <Settings size={17} /> Configurações
                     </button>
                     <button onClick={() => console.log("Privacidade")}>
@@ -128,6 +130,73 @@ export default function ProfilePage() {
                     {/* ----------------------------------------------------------------------------------------------------------------*/}
                 </div>
             )}
+
+            {optionsModalOpen && (
+                <div
+                    className="picture-modal-overlay"
+                    onClick={closeModal}
+                >
+                              
+                    <div className="modal" onClick={event => event.stopPropagation()}>
+                        <button className="picture-modal-close" onClick={closeModal} aria-label="Fechar">
+                            <X size={20} />
+                        </button>
+
+                        <Settings size={28} />
+
+                        <h2>Configurações</h2>
+                        <p style={{marginBottom: "35px"}}>Defina ou atualize os seus dados.</p>
+
+                        <div>
+                            {/*
+                            valores serão puxados do banco de dados para substituir
+                            */}
+                            <ModalRow label="Número de telefone" value="" />
+                            <ModalRow label="Endereço" value="" />
+                            <ModalRow label="Email" value="" />
+                            <ModalRow label="Igreja" value="" />
+                        </div>
+                    </div>
+                    
+                </div>
+
+            )}
         </div>
     );
+}
+
+function ModalRow({label, value}) {
+    const [isEditing, setIsEditing] = useState(false);
+    const [rowValueProvisory, setRowValueProvisory] = useState("");
+    const [rowValueSaved, setRowValueSaved] = useState(value);
+
+    {/*
+        ainda preciso criar uma função para atualizar os valores no banco de dados
+    */}
+
+    if (isEditing){
+        return(
+            <div className="modal-row">
+                <input 
+                    type="text" placeholder={label}
+                    onChange={(e) => setRowValueProvisory(e.target.value)}
+                    value={rowValueProvisory}
+                />
+                <button onClick={() => {
+                    setRowValueSaved(rowValueProvisory)
+                    setIsEditing(!isEditing)
+                    }}>
+                        Salvar <Save size={17}/>
+                </button> 
+            </div>
+        )
+    }
+    else {
+        return(
+            <div className="modal-row">
+                <div>{label}: {rowValueSaved}</div>
+                <button onClick={() => setIsEditing(!isEditing)}>Editar <PencilLine size={17}/></button> 
+            </div>
+        )
+    }
 }
