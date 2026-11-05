@@ -2,7 +2,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
-from .models import MemberProfile, TLCUnit
+from .models import MemberProfile, TLCUnit, Category, Material
 
 User = get_user_model()
 
@@ -57,3 +57,40 @@ class MemberRegistrationSerializer(serializers.Serializer):
             )
 
         return name
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = [
+            "id",
+            "name",
+            "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
+
+
+class MaterialSerializer(serializers.ModelSerializer):
+    category_name = serializers.CharField(
+        source="category.name",
+        read_only=True,
+    )
+
+    class Meta:
+        model = Material
+        fields = [
+            "id",
+            "title",
+            "description",
+            "category",
+            "category_name",
+            "file",
+            "material_type",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "id",
+            "created_at",
+            "updated_at",
+        ]

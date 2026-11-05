@@ -9,7 +9,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
 
-from .models import MemberProfile, TLCUnit
+from .models import MemberProfile, TLCUnit, AdminProfile
 from .serializers import MemberRegistrationSerializer
 
 
@@ -55,6 +55,7 @@ def register_member(request):
         },
         status=status.HTTP_201_CREATED,
     )
+
 
 
 @api_view(["POST"])
@@ -106,27 +107,64 @@ def login_member(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    token, _ = Token.objects.get_or_create(user=authenticated_user)
-    profile = getattr(authenticated_user, "member_profile", None)
+    admin_profile = (
+        AdminProfile.objects
+        .select_related("tlc")
+        .filter(user=authenticated_user)
+        .first()
+    )
 
-    member_data = None
-    if profile is not None:
-        member_data = {
-            "id": profile.id,
-            "full_name": profile.full_name,
+    member_profile = (
+        MemberProfile.objects
+        .select_related("tlc")
+        .filter(user=authenticated_user)
+        .first()
+    )
+
+    if admin_profile is not None:
+        role = "admin"
+
+        admin_data = {
+            "id": admin_profile.id,
             "email": authenticated_user.email,
-            "phone": profile.phone,
-            "tlc_id": profile.tlc_id,
+            "tlc_id": admin_profile.tlc_id,
+            "tlc_name": admin_profile.tlc.name,
         }
+
+        member_data = None
+
+    elif member_profile is not None:
+        role = "member"
+
+        member_data = {
+            "id": member_profile.id,
+            "full_name": member_profile.full_name,
+            "email": authenticated_user.email,
+            "phone": member_profile.phone,
+            "tlc_id": member_profile.tlc_id,
+        }
+
+        admin_data = None
+
+    else:
+        return Response(
+            {"error": "Esta conta não possui um perfil de membro ou administrador."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    token, _ = Token.objects.get_or_create(user=authenticated_user)
 
     return Response(
         {
             "message": "Login realizado com sucesso.",
             "token": token.key,
+            "role": role,
             "member": member_data,
+            "admin": admin_data,
         },
         status=status.HTTP_200_OK,
     )
+
 
 
 @api_view(["POST"])

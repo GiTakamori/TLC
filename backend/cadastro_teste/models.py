@@ -138,3 +138,99 @@ class MemberProfile(models.Model):
         verbose_name = "Perfil de membro"
         verbose_name_plural = "Perfis de membros"
 
+
+class Category(models.Model):
+    name = models.CharField(
+        max_length=100,
+        verbose_name="Nome da categoria",
+    )
+    tlc = models.ForeignKey(
+        TLCUnit,
+        on_delete=models.PROTECT,
+        related_name="categories",
+        verbose_name="TLC",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name", "tlc"],
+                name="unique_category_per_tlc",
+            )
+        ]
+        verbose_name = "Categoria"
+        verbose_name_plural = "Categorias"
+
+
+class Material(models.Model):
+    MATERIAL_TYPES = [
+        ("pdf", "PDF"),
+        ("video", "Vídeo"),
+        ("audio", "Áudio"),
+    ]
+
+    title = models.CharField(
+        max_length=200,
+        verbose_name="Título",
+    )
+    description = models.TextField(
+        blank=True,
+        verbose_name="Descrição",
+    )
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.PROTECT,
+        related_name="materials",
+        verbose_name="Categoria",
+    )
+    file = models.FileField(
+        upload_to="materiais/",
+        verbose_name="Arquivo",
+    )
+    material_type = models.CharField(
+        max_length=10,
+        choices=MATERIAL_TYPES,
+        verbose_name="Tipo de material",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.title
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Material"
+        verbose_name_plural = "Materiais"
+
+
+class AdminProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="admin_profile",
+        verbose_name="Conta de administrador",
+    )
+    tlc = models.ForeignKey(
+        TLCUnit,
+        on_delete=models.PROTECT,
+        related_name="administrators",
+        verbose_name="TLC administrado",
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Data de criação",
+    )
+
+    def __str__(self):
+        return f"{self.user.username} — {self.tlc.name}"
+
+    class Meta:
+        ordering = ["user__username"]
+        verbose_name = "Administrador"
+        verbose_name_plural = "Administradores"
