@@ -9,8 +9,18 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
 
-from .models import MemberProfile, TLCUnit, AdminProfile
-from .serializers import MemberRegistrationSerializer
+from .models import (
+    MemberProfile,
+    TLCUnit,
+    AdminProfile,
+    Category,
+    Material,
+)
+from .serializers import (
+    MemberRegistrationSerializer,
+    CategorySerializer,
+    MaterialSerializer,
+)
 
 
 User = get_user_model()
@@ -327,3 +337,56 @@ def change_password(request):
         status=status.HTTP_200_OK,
     )
 
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def manage_categories(request):
+    admin_profile = (
+        AdminProfile.objects
+        .select_related("tlc")
+        .filter(user=request.user)
+        .first()
+    )
+
+    if admin_profile is None:
+        return Response(
+            {"error": "Acesso permitido somente para administradores."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if request.method == "GET":
+        categories = Category.objects.filter(
+            tlc=admin_profile.tlc
+        )
+
+        serializer = CategorySerializer(
+            categories,
+            many=True,
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK,
+        )
+
+    serializer = CategorySerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+
+    name = serializer.validated_data["name"].strip()
+
+    category_exists = Category.objects.filter(
+        tlc=admin_profile.tlc,
+        name__iexact=name,
+    ).exists()
+
+    if category_exists:
+        return Response(
+            {"error": "Já existe uma categoria com esse nome."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    category = serializer.save(tlc=admin_profile.tlc)
+
+    return Response(
+        CategorySerializer(category).data,
+        status=status.HTTP_201_CREATED,
+    )

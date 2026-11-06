@@ -7,6 +7,7 @@ from .views import (
     logout_member,
     member_profile,
     change_password,
+    manage_categories,
 )
 
 urlpatterns = [
@@ -15,4 +16,5 @@ urlpatterns = [
     path("logout/", logout_member, name="logout_member"),
     path("perfil/", member_profile, name="member_profile"),
     path("alterar-senha/", change_password, name="change_password"),
+    path("categorias/", manage_categories, name="manage_categories"),
 ]

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import ProfilePage from "./profile.jsx";
 import {
   ArrowLeft, ArrowRight, Bell, BookOpen, Building2, CheckCircle2,
   ChevronRight, CircleUserRound, Download, Eye, FileText, Home,
@@ -98,11 +97,15 @@ function App() {
         throw new Error(data.error || "Não foi possível realizar o login.");
       }
 
+      if (data.role !== "admin" && data.role !== "member") {
+        throw new Error("Não foi possível identificar o tipo da conta.");
+      }
+      
       if (data.token) {
         localStorage.setItem("tlc_token", data.token);
       }
-
-      go(role === "church" ? "church" : "home");
+      
+      go(data.role === "admin" ? "church" : "home");
     };
    if (screen === "register") { return <Register onBack={() => go("login")} onRegister={handleRegister} />; }
 
@@ -120,7 +123,13 @@ function App() {
 
 
   if (screen === "church") {
-    return <ChurchDashboard onLogout={() => go("login")} onOpenCourse={(course) => go("content", course)} />;
+    return (
+      <ChurchDashboard
+        onLogout={() => go("login")}
+        onOpenCourse={(course) => go("content", course)}
+        onOpenMembers={() => go("home")}
+      />
+    );
   }
 
   return (
@@ -210,7 +219,7 @@ function Login({ role, setRole, onLogin, go, successMessage }) {
           <button className="link-button">Esqueceu sua senha?</button>
 
           <div className="or"><span>ou</span></div>
-          {role !== "church" && <button className="secondary full" onClick={() => go("register")}>Criar uma conta</button>}
+          <button className="secondary full" onClick={role === "church" ? onLogin : () => go("register")}>{role === "church" ? "Solicitar acesso da igreja" : "Criar uma conta"}</button>
           <p className="demo-note">Demo: qualquer e-mail e senha entram no sistema.</p>
         </div>
       </div>
@@ -409,8 +418,11 @@ function ForumPage() {
   );
 }
 
+function ProfilePage() {
+  return <div className="container narrow"><div className="profile-card"><div className="profile-avatar">JS</div><h1>João Silva</h1><p>Participante · Movimento TLC</p><div className="profile-actions"><button><Settings size={17}/> Configurações</button><button><ShieldCheck size={17}/> Privacidade e segurança</button></div></div></div>;
+}
 
-function ChurchDashboard({ onLogout, onOpenCourse }) {
+function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
   const [tab, setTab] = useState("overview");
   const [contents, setContents] = useState(() => {
     try {
@@ -472,6 +484,7 @@ function ChurchDashboard({ onLogout, onOpenCourse }) {
           <button className={tab==="members"?"active":""} onClick={()=>setTab("members")}>Membros</button>
           <button className={tab==="courses"?"active":""} onClick={()=>setTab("courses")}>Conteúdos</button>
           <button className={tab==="site"?"active":""} onClick={()=>setTab("site")}>Igreja</button>
+          <button onClick={onOpenMembers}>Área dos membros</button>
         </nav>
         <div className="top-actions"><Bell size={19}/><button className="avatar">IG</button><button className="logout-mini" onClick={onLogout}><LogOut size={16}/></button></div>
       </header>

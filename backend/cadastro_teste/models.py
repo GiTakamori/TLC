@@ -167,11 +167,16 @@ class Category(models.Model):
         verbose_name_plural = "Categorias"
 
 
+
 class Material(models.Model):
     MATERIAL_TYPES = [
         ("pdf", "PDF"),
         ("video", "Vídeo"),
-        ("audio", "Áudio"),
+    ]
+
+    CONTENT_TYPES = [
+        ("material", "Material"),
+        ("curso", "Curso"),
     ]
 
     title = models.CharField(
@@ -181,6 +186,11 @@ class Material(models.Model):
     description = models.TextField(
         blank=True,
         verbose_name="Descrição",
+    )
+    additional_info = models.CharField(
+        max_length=255,
+        blank=True,
+        verbose_name="Informação adicional",
     )
     category = models.ForeignKey(
         Category,
@@ -195,7 +205,23 @@ class Material(models.Model):
     material_type = models.CharField(
         max_length=10,
         choices=MATERIAL_TYPES,
-        verbose_name="Tipo de material",
+        verbose_name="Formato do arquivo",
+    )
+    kind = models.CharField(
+        max_length=10,
+        choices=CONTENT_TYPES,
+        default="material",
+        verbose_name="Tipo de conteúdo",
+    )
+    cover_image = models.ImageField(
+        upload_to="capas_materiais/",
+        blank=True,
+        null=True,
+        verbose_name="Imagem de capa",
+    )
+    is_published = models.BooleanField(
+        default=True,
+        verbose_name="Publicado",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -234,3 +260,4 @@ class AdminProfile(models.Model):
         ordering = ["user__username"]
         verbose_name = "Administrador"
         verbose_name_plural = "Administradores"
+         
