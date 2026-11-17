@@ -19,3 +19,6 @@ dist/
 
 # Editors
 .vscode/
+
+# Uploaded media files (local development)
+/backend/media/

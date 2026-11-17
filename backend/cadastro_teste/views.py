@@ -2,9 +2,17 @@
 from django.contrib.auth import get_user_model, authenticate
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.http import StreamingHttpResponse, HttpResponse
+import mimetypes
+import re
 
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import (
+    api_view,
+    permission_classes,
+    parser_classes,
+)
+from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
@@ -176,6 +184,34 @@ def login_member(request):
     )
 
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def verify_session(request):
+    admin_profile = AdminProfile.objects.filter(
+        user=request.user
+    ).first()
+
+    if admin_profile is not None:
+        return Response(
+            {"role": "admin"},
+            status=status.HTTP_200_OK,
+        )
+
+    member_profile = MemberProfile.objects.filter(
+        user=request.user
+    ).first()
+
+    if member_profile is not None:
+        return Response(
+            {"role": "member"},
+            status=status.HTTP_200_OK,
+        )
+
+    return Response(
+        {"error": "Perfil não encontrado."},
+        status=status.HTTP_403_FORBIDDEN,
+    )
+
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
@@ -337,7 +373,8 @@ def change_password(request):
         status=status.HTTP_200_OK,
     )
 
-@api_view(["GET", "POST"])
+
+@api_view(["GET", "POST", "PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
 def manage_categories(request):
     admin_profile = (
@@ -353,40 +390,316 @@ def manage_categories(request):
             status=status.HTTP_403_FORBIDDEN,
         )
 
+    tlc = admin_profile.tlc
+
+    # LISTAR CATEGORIAS
     if request.method == "GET":
-        categories = Category.objects.filter(
-            tlc=admin_profile.tlc
-        )
+        categories = Category.objects.filter(tlc=tlc)
 
-        serializer = CategorySerializer(
-            categories,
-            many=True,
-        )
+        serializer = CategorySerializer(categories, many=True)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    # CADASTRAR CATEGORIA
+    if request.method == "POST":
+        serializer = CategorySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        name = serializer.validated_data["name"].strip()
+
+        category_exists = Category.objects.filter(
+            tlc=tlc,
+            name__iexact=name,
+        ).exists()
+
+        if category_exists:
+            return Response(
+                {"error": "Já existe uma categoria com esse nome."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        category = serializer.save(tlc=tlc, name=name)
 
         return Response(
-            serializer.data,
-            status=status.HTTP_200_OK,
+            CategorySerializer(category).data,
+            status=status.HTTP_201_CREATED,
         )
 
-    serializer = CategorySerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
+    # LOCALIZAR CATEGORIA PARA EDITAR OU EXCLUIR
+    category_id = request.data.get("id")
 
-    name = serializer.validated_data["name"].strip()
-
-    category_exists = Category.objects.filter(
-        tlc=admin_profile.tlc,
-        name__iexact=name,
-    ).exists()
-
-    if category_exists:
+    if not category_id:
         return Response(
-            {"error": "Já existe uma categoria com esse nome."},
+            {"error": "Informe o ID da categoria."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    category = serializer.save(tlc=admin_profile.tlc)
+    category = Category.objects.filter(
+        id=category_id,
+        tlc=tlc,
+    ).first()
+
+    if category is None:
+        return Response(
+            {"error": "Categoria não encontrada."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    # EDITAR CATEGORIA
+    if request.method == "PATCH":
+        serializer = CategorySerializer(
+            category,
+            data={"name": request.data.get("name")},
+        )
+
+        serializer.is_valid(raise_exception=True)
+
+        name = serializer.validated_data["name"].strip()
+
+        category_exists = Category.objects.filter(
+            tlc=tlc,
+            name__iexact=name,
+        ).exclude(id=category.id).exists()
+
+        if category_exists:
+            return Response(
+                {"error": "Já existe uma categoria com esse nome."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer.save(name=name)
+
+        return Response(
+            CategorySerializer(category).data,
+            status=status.HTTP_200_OK,
+        )
+
+    # EXCLUIR CATEGORIA
+    target_id = request.data.get("target_category_id")
+    materials_count = category.materials.count()
+
+    if materials_count > 0 and not target_id:
+        return Response(
+            {
+                "error": (
+                    f"Esta categoria possui {materials_count} conteúdo(s). "
+                    "Escolha outra categoria para transferi-los."
+                )
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if target_id:
+        target_category = Category.objects.filter(
+            id=target_id,
+            tlc=tlc,
+        ).first()
+
+        if target_category is None:
+            return Response(
+                {"error": "Categoria de destino não encontrada."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if target_category.id == category.id:
+            return Response(
+                {"error": "Escolha uma categoria diferente."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    with transaction.atomic():
+        if materials_count > 0:
+            category.materials.update(category=target_category)
+
+        category.delete()
+
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+
+@api_view(["GET", "POST", "PUT", "PATCH", "DELETE"])
+@permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser])
+def manage_materials(request, material_id=None):
+    # Identifica o administrador e o TLC ao qual ele pertence.
+    admin_profile = (
+        AdminProfile.objects
+        .select_related("tlc")
+        .filter(user=request.user)
+        .first()
+    )
+
+    if admin_profile is None:
+        return Response(
+            {"error": "Acesso permitido somente para administradores."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    # Busca somente conteúdos pertencentes ao TLC do administrador.
+    materials = Material.objects.filter(
+        category__tlc=admin_profile.tlc
+    ).select_related("category")
+
+    # GET: lista os conteúdos ou consulta um conteúdo específico.
+    if request.method == "GET":
+        if material_id is not None:
+            material = get_object_or_404(materials, pk=material_id)
+            serializer = MaterialSerializer(material)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        serializer = MaterialSerializer(materials, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    # POST: cadastra um novo conteúdo.
+    if request.method == "POST":
+        serializer = MaterialSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        category = serializer.validated_data["category"]
+
+        if category.tlc_id != admin_profile.tlc_id:
+            return Response(
+                {"error": "A categoria selecionada não pertence ao seu TLC."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        material = serializer.save()
+
+        return Response(
+            MaterialSerializer(material).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    # Para editar ou excluir, precisamos localizar o conteúdo.
+    if material_id is None:
+        return Response(
+            {"error": "Informe o ID do conteúdo."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    material = get_object_or_404(materials, pk=material_id)
+
+    # DELETE: exclui o conteúdo.
+    if request.method == "DELETE":
+        material.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    # PUT/PATCH: atualiza um conteúdo existente.
+    partial = request.method == "PATCH"
+
+    serializer = MaterialSerializer(
+        material,
+        data=request.data,
+        partial=partial,
+    )
+    serializer.is_valid(raise_exception=True)
+
+    category = serializer.validated_data.get("category")
+
+    if category is not None and category.tlc_id != admin_profile.tlc_id:
+        return Response(
+            {"error": "A categoria selecionada não pertence ao seu TLC."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    material = serializer.save()
 
     return Response(
-        CategorySerializer(category).data,
-        status=status.HTTP_201_CREATED,
+        MaterialSerializer(material).data,
+        status=status.HTTP_200_OK,
     )
+
+
+def stream_material_video(request, material_id):
+    material = get_object_or_404(
+        Material,
+        pk=material_id,
+        material_type="video",
+    )
+
+    if not material.file:
+        return HttpResponse(status=404)
+
+    file_handle = material.file.open("rb")
+    file_size = material.file.size
+
+    range_header = request.headers.get("Range")
+
+    content_type, _ = mimetypes.guess_type(material.file.name)
+    content_type = content_type or "application/octet-stream"
+
+    start = 0
+    end = file_size - 1
+
+    if range_header:
+        match = re.match(r"bytes=(\d*)-(\d*)", range_header)
+
+        if not match:
+            file_handle.close()
+            response = HttpResponse(status=416)
+            response["Content-Range"] = f"bytes */{file_size}"
+            return response
+
+        range_start, range_end = match.groups()
+
+        if range_start:
+            start = int(range_start)
+
+            if range_end:
+                end = int(range_end)
+
+        elif range_start:
+            suffix_length = int(range_end)
+
+            if suffix_length <= 0:
+                file_handle.close()
+                response = HttpResponse(status=416)
+                response["Content-Range"] = f"bytes */{file_size}"
+                return response
+
+            start = max(file_size - suffix_length, 0)
+            end = file_size - 1
+
+        if start >= file_size or start > end:
+            file_handle.close()
+            response = HttpResponse(status=416)
+            response["Content-Range"] = f"bytes */{file_size}"
+            return response
+
+        end = min(end, file_size - 1)
+
+    content_length = end - start + 1
+
+    file_handle.seek(start)
+
+    def file_iterator():
+        remaining = content_length
+
+        try:
+            while remaining > 0:
+                chunk = file_handle.read(min(8192, remaining))
+
+                if not chunk:
+                    break
+
+                remaining -= len(chunk)
+                yield chunk
+        finally:
+            file_handle.close()
+
+    response = StreamingHttpResponse(
+        file_iterator(),
+        status=206 if range_header else 200,
+        content_type=content_type,
+    )
+
+    response["Accept-Ranges"] = "bytes"
+    response["Content-Length"] = str(content_length)
+    response["Content-Disposition"] = "inline"
+
+    if range_header:
+        response["Content-Range"] = (
+            f"bytes {start}-{end}/{file_size}"
+        )
+
+    return response

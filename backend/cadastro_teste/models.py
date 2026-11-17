@@ -172,6 +172,7 @@ class Material(models.Model):
     MATERIAL_TYPES = [
         ("pdf", "PDF"),
         ("video", "Vídeo"),
+        ("image", "Imagem"),
     ]
 
     CONTENT_TYPES = [

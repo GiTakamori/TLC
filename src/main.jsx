@@ -22,21 +22,160 @@ const mockTopics = [
   ["ET", "Sugestão de tema para os próximos cursos", "Eduardo Teles", "8h atrás", "2 respostas"]
 ];
 
+
+const API_BASE = "http://127.0.0.1:8000/api";
+
+async function apiRequest(endpoint, options = {}) {
+  const token = localStorage.getItem("tlc_token");
+
+  const headers = {
+    ...options.headers,
+    Authorization: `Token ${token}`,
+  };
+
+  if (options.body && !(options.body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(`${API_BASE}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  if (response.status === 204) return null;
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const message =
+      data.error ||
+      data.detail ||
+      Object.values(data).flat().join(" ") ||
+      "Ocorreu um erro na comunicação com o servidor.";
+
+    throw new Error(message);
+  }
+
+  return data;
+}
+
+function mapMaterial(item) {
+const mediaUrl = (url) => {
+  if (!url) return "";
+
+  if (url.startsWith("http://127.0.0.1:8000")) {
+    return url.replace("http://127.0.0.1:8000", "");
+  }
+
+  return url;
+};
+
+  return {
+    id: item.id,
+    title: item.title,
+    category: item.category_name,
+    categoryId: item.category,
+    desc: item.description,
+    type:
+     item.material_type === "pdf"
+     ? "PDF"
+     : item.material_type === "video"
+      ? "Vídeo"
+      : "Imagem",
+    kind: item.kind,
+    meta: item.additional_info,
+    image: mediaUrl(item.cover_image),
+    fileName: item.file ? item.file.split("/").pop() : "",
+    fileUrl:
+     item.material_type === "video"
+       ? `/api/materiais/${item.id}/video/`
+       : mediaUrl(item.file),
+    published: item.is_published,
+  };
+}
+
+
 function App() {
-  const [screen, setScreen] = useState("login");
+  const [screen, setScreen] = useState("loading");
   const [role, setRole] = useState("member");
   const [selected, setSelected] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Registra a tela inicial no histórico do navegador.
+  
+  
+  // Verifica se existe uma sessão válida ao abrir ou atualizar a página.
   useEffect(() => {
-    window.history.replaceState(
-      { screen: "login", selected: null },
-      "",
-      window.location.href
-    );
+    const restoreSession = async () => {
+      const token = localStorage.getItem("tlc_token");
+
+      if (!token) {
+        window.history.replaceState(
+          { screen: "login", selected: null },
+          "",
+          window.location.href
+        );
+
+        setScreen("login");
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `${API_BASE}/verificar-sessao/`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Token ${token}`,
+            },
+          }
+        );
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || !["admin", "member"].includes(data.role)) {
+          throw new Error("Sessão inválida.");
+        }
+
+        const nextScreen = data.role === "admin" ? "church" : "home";
+
+        setRole(data.role);
+        setScreen(nextScreen);
+        setSelected(null);
+
+        window.history.replaceState(
+          { screen: nextScreen, selected: null },
+          "",
+          window.location.href
+        );
+      } catch (error) {
+        localStorage.removeItem("tlc_token");
+
+        window.history.replaceState(
+          { screen: "login", selected: null },
+          "",
+          window.location.href
+        );
+
+        setScreen("login");
+        setSelected(null);
+      }
+    };
+
+    restoreSession();
 
     const handlePopState = (event) => {
+      if (!localStorage.getItem("tlc_token")) {
+        window.history.replaceState(
+          { screen: "login", selected: null },
+          "",
+          window.location.href
+        );
+
+        setScreen("login");
+        setSelected(null);
+        return;
+      }
+
       const previousState = event.state;
 
       if (previousState?.screen) {
@@ -54,6 +193,8 @@ function App() {
       window.removeEventListener("popstate", handlePopState);
     };
   }, []);
+
+
 
   // Troca de tela e registra a navegação no histórico.
   const go = (next, nextSelected = selected) => {
@@ -84,29 +225,58 @@ function App() {
       setSuccessMessage("Cadastro realizado com sucesso! Agora entre com seu e-mail e senha.");
       go("login");
     };
+    
     const handleLogin = async (identifier, password) => {
       const response = await fetch("http://127.0.0.1:8000/api/login/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier, password }),
       });
-
+    
       const data = await response.json();
-
+    
       if (!response.ok) {
         throw new Error(data.error || "Não foi possível realizar o login.");
       }
-
+    
       if (data.role !== "admin" && data.role !== "member") {
         throw new Error("Não foi possível identificar o tipo da conta.");
       }
-      
+    
       if (data.token) {
         localStorage.setItem("tlc_token", data.token);
       }
-      
+    
       go(data.role === "admin" ? "church" : "home");
     };
+    
+    const handleLogout = async () => {
+      try {
+        await apiRequest("/logout/", {
+          method: "POST",
+        });
+      } catch (error) {
+        console.error("Erro ao encerrar a sessão:", error);
+      } finally {
+        localStorage.removeItem("tlc_token");
+    
+        setRole("member");
+        setSelected(null);
+    
+        window.history.pushState(
+          { screen: "login", selected: null },
+          "",
+          window.location.href
+        );
+    
+        setScreen("login");
+      }
+    };
+    
+    if (screen === "loading") {
+      return <p>Verificando sua sessão...</p>;
+    }
+
    if (screen === "register") { return <Register onBack={() => go("login")} onRegister={handleRegister} />; }
 
    if (screen === "login") {
@@ -125,7 +295,7 @@ function App() {
   if (screen === "church") {
     return (
       <ChurchDashboard
-        onLogout={() => go("login")}
+        onLogout={handleLogout}
         onOpenCourse={(course) => go("content", course)}
         onOpenMembers={() => go("home")}
       />
@@ -133,7 +303,7 @@ function App() {
   }
 
   return (
-    <Shell screen={screen} go={go} onLogout={() => go("login")}>
+    <Shell screen={screen} go={go} onLogout={handleLogout}>
       {screen === "home" && <HomePage go={go} />}
       {screen === "courses" && <CoursesPage onOpen={(c) => go("content", c)} />}
       {screen === "materials" && <CoursesPage onOpen={(c) => go("content", c)} materialsOnly />}
@@ -144,11 +314,14 @@ function App() {
   );
 }
 
+
+
 function Login({ role, setRole, onLogin, go, successMessage }) {
   const [showPassword, setShowPassword] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+
   const handleSubmit = async () => {
     setError("");
 
@@ -165,10 +338,20 @@ function Login({ role, setRole, onLogin, go, successMessage }) {
         <div className="login-brand">
           <div className="brand-mark large">✚<span>TLC</span></div>
           <div className="brand-caption">MOVIMENTO TLC</div>
-          <div className="brand-slogan">Juntos na formação<br />de líderes para um<br />mundo melhor.</div>
+          <div className="brand-slogan">
+            Juntos na formação<br />
+            de líderes para um<br />
+            mundo melhor.
+          </div>
         </div>
 
-        <div className="login-form">
+        <form
+          className="login-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSubmit();
+          }}
+        >
           <div className="login-heading">
             <div className="brand-mark compact">✚ <span>TLC</span></div>
             <h1>Bem-vindo(a)!</h1>
@@ -176,56 +359,100 @@ function Login({ role, setRole, onLogin, go, successMessage }) {
           </div>
 
           <div className="role-switch">
-            <button className={role === "member" ? "active" : ""} onClick={() => setRole("member")}>
+            <button
+              type="button"
+              className={role === "member" ? "active" : ""}
+              onClick={() => setRole("member")}
+            >
               <CircleUserRound size={16} /> Membro
             </button>
-            <button className={role === "church" ? "active" : ""} onClick={() => setRole("church")}>
+
+            <button
+              type="button"
+              className={role === "church" ? "active" : ""}
+              onClick={() => setRole("church")}
+            >
               <Building2 size={16} /> Igreja
             </button>
           </div>
 
-          <label>{role === "church" ? "E-mail institucional ou CNPJ" : "E-mail ou celular"}</label>
+          <label>
+            {role === "church"
+              ? "E-mail institucional ou CNPJ"
+              : "E-mail ou celular"}
+          </label>
+
           <div className="input-wrap">
             <CircleUserRound size={17} />
             <input
-             type="text"
-             placeholder={role === "church" ? "igreja@exemplo.com.br" : "seu@email.com"}
-             value={identifier}
-             onChange={(e) => setIdentifier(e.target.value)}
-           />
+              type="text"
+              placeholder={
+                role === "church"
+                  ? "igreja@exemplo.com.br"
+                  : "seu@email.com"
+              }
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+            />
           </div>
 
           <label>Senha</label>
+
           <div className="input-wrap">
-           <LockKeyhole size={17} />
-           <input
-             type={showPassword ? "text" : "password"}
-             placeholder="••••••••"
-             value={password}
-             onChange={(e) => setPassword(e.target.value)}
-           />
-           <button
-             className="icon-button"
-             type="button"
-             onClick={() => setShowPassword(!showPassword)}
-           >
-             <Eye size={16} />
+            <LockKeyhole size={17} />
+            <input
+              type={showPassword ? "text" : "password"}
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+
+            <button
+              className="icon-button"
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              <Eye size={16} />
+            </button>
+          </div>
+
+          <button className="primary full" type="submit">
+            Entrar
           </button>
-         </div>
 
-          <button className="primary full" onClick={handleSubmit}>Entrar</button>
           {error && <p className="login-error">{error}</p>}
-          {successMessage && <p className="login-success">{successMessage}</p>}
-          <button className="link-button">Esqueceu sua senha?</button>
+          {successMessage && (
+            <p className="login-success">{successMessage}</p>
+          )}
 
-          <div className="or"><span>ou</span></div>
-          <button className="secondary full" onClick={role === "church" ? onLogin : () => go("register")}>{role === "church" ? "Solicitar acesso da igreja" : "Criar uma conta"}</button>
-          <p className="demo-note">Demo: qualquer e-mail e senha entram no sistema.</p>
-        </div>
+          <button className="link-button" type="button">
+            Esqueceu sua senha?
+          </button>
+
+          {role === "member" && (
+            <div className="or">
+              <span>ou</span>
+            </div>
+          )}
+
+          {role === "member" && (
+            <button
+              className="secondary full"
+              type="button"
+              onClick={() => go("register")}
+           >
+             Criar uma conta
+           </button>
+         )}     
+
+          
+        </form>
       </div>
     </div>
   );
 }
+
+
 
 
 function Register({ onBack, onRegister }) {
@@ -422,272 +649,54 @@ function ProfilePage() {
   return <div className="container narrow"><div className="profile-card"><div className="profile-avatar">JS</div><h1>João Silva</h1><p>Participante · Movimento TLC</p><div className="profile-actions"><button><Settings size={17}/> Configurações</button><button><ShieldCheck size={17}/> Privacidade e segurança</button></div></div></div>;
 }
 
-function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
-  const [tab, setTab] = useState("overview");
-  const [contents, setContents] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("tlc_church_contents") || "null");
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
-  });
-  const [editing, setEditing] = useState(null);
-  const [siteInfo, setSiteInfo] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("tlc_church_site") || "null") || {
-        name: "Paróquia São José",
-        description: "Conteúdos oficiais e formações do TLC.",
-        image: ""
-      };
-    } catch {
-      return { name: "Paróquia São José", description: "Conteúdos oficiais e formações do TLC.", image: "" };
-    }
-  });
-
-  const saveContents = (next) => {
-    setContents(next);
-    localStorage.setItem("tlc_church_contents", JSON.stringify(next));
-  };
-
-  const saveSite = (next) => {
-    setSiteInfo(next);
-    localStorage.setItem("tlc_church_site", JSON.stringify(next));
-  };
-
-  const addContent = (item) => {
-    const next = { ...item, id: Date.now() };
-    saveContents([next, ...contents]);
-    setEditing(null);
-  };
-
-  const updateContent = (item) => {
-    saveContents(contents.map(c => c.id === item.id ? item : c));
-    setEditing(null);
-  };
-
-  const removeContent = (id) => {
-    if (window.confirm("Deseja realmente excluir este conteúdo?")) {
-      saveContents(contents.filter(c => c.id !== id));
-    }
-  };
-
-  const totalPublished = contents.length + mockCourses.length;
-  const churchImage = siteInfo.image || "https://images.unsplash.com/photo-1438032005730-c779502df39b?auto=format&fit=crop&w=700&q=80";
-
+function Stat({ icon, label, value }) {
   return (
-    <div className="app">
-      <header className="topbar">
-        <button className="logo-button"><span className="logo-plus">✚</span> TLC <small>· IGREJA</small></button>
-        <nav>
-          <button className={tab==="overview"?"active":""} onClick={()=>setTab("overview")}>Dashboard</button>
-          <button className={tab==="members"?"active":""} onClick={()=>setTab("members")}>Membros</button>
-          <button className={tab==="courses"?"active":""} onClick={()=>setTab("courses")}>Conteúdos</button>
-          <button className={tab==="site"?"active":""} onClick={()=>setTab("site")}>Igreja</button>
-          <button onClick={onOpenMembers}>Área dos membros</button>
-        </nav>
-        <div className="top-actions"><Bell size={19}/><button className="avatar">IG</button><button className="logout-mini" onClick={onLogout}><LogOut size={16}/></button></div>
-      </header>
-
-      <main>
-        <div className="container">
-          <div className="church-welcome">
-            <div className="church-title-wrap">
-              <img className="church-logo-preview" src={churchImage} alt="" />
-              <div>
-                <span className="eyebrow">PAINEL DA IGREJA</span>
-                <h1>{siteInfo.name}</h1>
-                <p>{siteInfo.description}</p>
-              </div>
-            </div>
-            <div className="church-badge"><Building2 size={20}/> Igreja verificada</div>
-          </div>
-
-          {tab === "overview" && (
-            <>
-              <div className="stats">
-                <Stat icon={<Users/>} label="Participantes ativos" value="128"/>
-                <Stat icon={<BookOpen/>} label="Conteúdos publicados" value={totalPublished}/>
-                <Stat icon={<FileText/>} label="Materiais da igreja" value={contents.filter(c => c.kind !== "curso").length}/>
-                <Stat icon={<Video/>} label="Vídeos e cursos" value={contents.filter(c => c.kind === "curso" || c.type === "Vídeo").length}/>
-              </div>
-
-              <div className="two-cols">
-                <div className="panel">
-                  <h2>Conteúdos recentes</h2>
-                  {contents.length === 0 ? (
-                    <div className="empty-state">
-                      <BookOpen size={28}/>
-                      <b>Nenhum conteúdo cadastrado ainda</b>
-                      <span>Adicione cursos, vídeos, PDFs ou imagens para disponibilizá-los aos usuários.</span>
-                      <button className="primary" onClick={() => setTab("courses")}><Plus size={16}/> Adicionar conteúdo</button>
-                    </div>
-                  ) : (
-                    <div className="church-content-mini">
-                      {contents.slice(0, 4).map(c => (
-                        <div className="church-content-item" key={c.id}>
-                          <img src={c.image || churchImage} alt="" />
-                          <div><b>{c.title}</b><small>{c.category} · {c.type}</small></div>
-                          <button onClick={() => { setEditing(c); setTab("courses"); }}><Settings size={15}/></button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="panel">
-                  <h2>Ações rápidas</h2>
-                  <button className="quick" onClick={() => { setEditing({}); setTab("courses"); }}><Plus/> Adicionar conteúdo <ArrowRight/></button>
-                  <button className="quick" onClick={() => setTab("site")}><Building2/> Administrar igreja <ArrowRight/></button>
-                  <button className="quick" onClick={() => setTab("members")}><Users/> Ver participantes <ArrowRight/></button>
-                </div>
-              </div>
-            </>
-          )}
-
-          {tab === "members" && <Members />}
-
-          {tab === "courses" && (
-            <ChurchContentManager
-              contents={contents}
-              onAdd={() => setEditing({})}
-              onEdit={setEditing}
-              onRemove={removeContent}
-              onOpenCourse={onOpenCourse}
-            />
-          )}
-
-          {tab === "site" && (
-            <ChurchSiteManager siteInfo={siteInfo} onSave={saveSite} />
-          )}
-        </div>
-      </main>
-
-      {editing !== null && (
-        <ChurchContentForm
-          initial={editing}
-          defaultImage={churchImage}
-          onClose={() => setEditing(null)}
-          onSave={editing.id ? updateContent : addContent}
-        />
-      )}
+    <div className="stat">
+      <div className="stat-icon">{icon}</div>
+      <span>{label}</span>
+      <strong>{value}</strong>
     </div>
   );
 }
 
-function ChurchContentManager({ contents, onAdd, onEdit, onRemove, onOpenCourse }) {
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("Todos");
-  const categories = ["Todos", "Espiritualidade", "Manual do TLC", "Capela", "Cozinha", "Outros temas"];
 
-  const all = [
-    ...mockCourses.map(c => ({ ...c, source: "oficial" })),
-    ...contents.map(c => ({ ...c, source: "igreja" }))
+function Members() {
+  const members = [
+    ["AM", "Ana Martins", "ana@email.com", "82%"],
+    ["RC", "Rafael Costa", "rafael@email.com", "67%"],
+    ["LS", "Larissa Silva", "larissa@email.com", "54%"],
+    ["ET", "Eduardo Teles", "eduardo@email.com", "91%"],
   ];
 
-  const filtered = all.filter(c => {
-    const text = `${c.title} ${c.desc || ""} ${c.category || ""}`.toLowerCase();
-    return text.includes(search.toLowerCase()) && (category === "Todos" || c.category === category);
-  });
-
   return (
-    <div>
-      <div className="church-section-head">
-        <div><h2>Gerenciar conteúdos</h2><p>Cadastre e administre os conteúdos que a igreja disponibilizará no site.</p></div>
-        <button className="primary" onClick={onAdd}><Plus size={17}/> Novo conteúdo</button>
+    <div className="panel">
+      <div className="panel-title">
+        <div>
+          <h2>Participantes</h2>
+          <p>Membros vinculados à igreja</p>
+        </div>
+        <button className="primary">
+          <Plus size={16} />
+          Adicionar
+        </button>
       </div>
 
-      <div className="content-tools">
-        <div className="search-box"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar conteúdo..." /></div>
-        <select value={category} onChange={e => setCategory(e.target.value)}>
-          {categories.map(c => <option key={c}>{c}</option>)}
-        </select>
-      </div>
-
-      <div className="church-content-table">
-        {filtered.map(c => (
-          <div className="church-admin-card" key={`${c.source}-${c.id}`}>
-            <img src={c.image} alt="" />
-            <div className="church-admin-info">
-              <div className="admin-tags"><span>{c.category || "Outros temas"}</span><span>{c.type || "Material"}</span>{c.source === "oficial" && <span>Oficial</span>}</div>
-              <h3>{c.title}</h3>
-              <p>{c.desc || "Conteúdo disponibilizado pela igreja."}</p>
-            </div>
-            <div className="admin-actions">
-              {c.source === "oficial" ? (
-                <button onClick={() => onOpenCourse(c)} title="Visualizar"><Eye size={17}/></button>
-              ) : (
-                <>
-                  <button onClick={() => onEdit(c)} title="Editar"><Settings size={17}/></button>
-                  <button className="danger-button" onClick={() => onRemove(c.id)} title="Excluir"><X size={17}/></button>
-                </>
-              )}
-            </div>
+      <div className="members">
+        {members.map((m) => (
+          <div className="member" key={m[1]}>
+            <span className="topic-avatar">{m[0]}</span>
+            <span>
+              <b>{m[1]}</b>
+              <small>{m[2]}</small>
+            </span>
+            <strong>{m[3]}</strong>
           </div>
         ))}
-        {filtered.length === 0 && <div className="empty-state"><Search size={28}/><b>Nenhum conteúdo encontrado</b><span>Tente outra busca ou cadastre um novo conteúdo.</span></div>}
       </div>
     </div>
   );
 }
 
-function ChurchContentForm({ initial, defaultImage, onClose, onSave }) {
-  const [form, setForm] = useState({
-    title: initial.title || "",
-    category: initial.category || "Espiritualidade",
-    type: initial.type || "PDF",
-    kind: initial.kind || "material",
-    desc: initial.desc || "",
-    meta: initial.meta || "",
-    image: initial.image || defaultImage,
-    fileName: initial.fileName || "",
-    published: initial.published !== false
-  });
-
-  const update = (key, value) => setForm(prev => ({ ...prev, [key]: value }));
-
-  const readImage = (file) => {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => update("image", reader.result);
-    reader.readAsDataURL(file);
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!form.title.trim()) return;
-    onSave({ ...form, title: form.title.trim(), desc: form.desc.trim() });
-  };
-
-  return (
-    <div className="modal-backdrop">
-      <form className="modal church-content-modal" onSubmit={handleSubmit}>
-        <div className="modal-head"><h2>{initial.id ? "Editar conteúdo" : "Adicionar conteúdo"}</h2><button type="button" onClick={onClose}><X/></button></div>
-
-        <div className="form-grid">
-          <label>Título<input className="plain-input" value={form.title} onChange={e => update("title", e.target.value)} placeholder="Ex.: Formação de líderes" required /></label>
-          <label>Categoria<select className="plain-input" value={form.category} onChange={e => update("category", e.target.value)}>{["Espiritualidade","Manual do TLC","Capela","Cozinha","Outros temas"].map(c=><option key={c}>{c}</option>)}</select></label>
-          <label>Tipo<select className="plain-input" value={form.type} onChange={e => update("type", e.target.value)}><option>PDF</option><option>Vídeo</option><option>Imagem</option></select></label>
-          <label>Tipo de conteúdo<select className="plain-input" value={form.kind} onChange={e => update("kind", e.target.value)}><option value="material">Material</option><option value="curso">Curso</option></select></label>
-        </div>
-
-        <label>Descrição<textarea className="plain-input" rows="4" value={form.desc} onChange={e => update("desc", e.target.value)} placeholder="Descreva o conteúdo..." /></label>
-
-        <div className="form-grid">
-          <label>Informação adicional<input className="plain-input" value={form.meta} onChange={e => update("meta", e.target.value)} placeholder="Ex.: 20 min ou 8 MB" /></label>
-          <label>Arquivo<input className="plain-input" type="file" onChange={e => update("fileName", e.target.files?.[0]?.name || form.fileName)} /></label>
-        </div>
-
-        <label>Imagem/capa<input className="plain-input" type="file" accept="image/*" onChange={e => readImage(e.target.files?.[0])} /></label>
-        {form.image && <img className="form-image-preview" src={form.image} alt="Pré-visualização da capa" />}
-
-        <label className="check-line"><input type="checkbox" checked={form.published} onChange={e => update("published", e.target.checked)} /> Publicar conteúdo para os usuários</label>
-
-        <div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Cancelar</button><button type="submit" className="primary"><CheckCircle2 size={16}/> Salvar conteúdo</button></div>
-      </form>
-    </div>
-  );
-}
 
 function ChurchSiteManager({ siteInfo, onSave }) {
   const [form, setForm] = useState(siteInfo);
@@ -703,24 +712,75 @@ function ChurchSiteManager({ siteInfo, onSave }) {
   const readImage = (file) => {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => setForm(prev => ({ ...prev, image: reader.result }));
+    reader.onload = () =>
+      setForm((prev) => ({ ...prev, image: reader.result }));
     reader.readAsDataURL(file);
   };
 
   return (
     <form className="church-site" onSubmit={save}>
-      <div className="church-section-head"><div><h2>Administrar igreja</h2><p>Atualize as informações que identificam a igreja dentro da plataforma.</p></div></div>
+      <div className="church-section-head">
+        <div>
+          <h2>Administrar igreja</h2>
+          <p>
+            Atualize as informações que identificam a igreja dentro da plataforma.
+          </p>
+        </div>
+      </div>
+
       <div className="site-grid">
         <div className="panel">
-          <label>Nome da igreja<input className="plain-input" value={form.name} onChange={e => setForm({...form, name:e.target.value})} /></label>
-          <label>Descrição<textarea className="plain-input" rows="5" value={form.description} onChange={e => setForm({...form, description:e.target.value})} /></label>
-          <label>Imagem/logo da igreja<input className="plain-input" type="file" accept="image/*" onChange={e => readImage(e.target.files?.[0])} /></label>
-          <button className="primary" type="submit"><CheckCircle2 size={16}/> Salvar informações</button>
-          {saved && <span className="save-message">Informações salvas.</span>}
+          <label>
+            Nome da igreja
+            <input
+              className="plain-input"
+              value={form.name}
+              onChange={(e) =>
+                setForm({ ...form, name: e.target.value })
+              }
+            />
+          </label>
+
+          <label>
+            Descrição
+            <textarea
+              className="plain-input"
+              rows="5"
+              value={form.description}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
+            />
+          </label>
+
+          <label>
+            Imagem/logo da igreja
+            <input
+              className="plain-input"
+              type="file"
+              accept="image/*"
+              onChange={(e) => readImage(e.target.files?.[0])}
+            />
+          </label>
+
+          <button className="primary" type="submit">
+            <CheckCircle2 size={16} /> Salvar informações
+          </button>
+
+          {saved && (
+            <span className="save-message">Informações salvas.</span>
+          )}
         </div>
+
         <div className="panel site-preview">
           <span className="eyebrow">PRÉ-VISUALIZAÇÃO</span>
-          <img src={form.image || "https://images.unsplash.com/photo-1438032005730-c779502df39b?auto=format&fit=crop&w=700&q=80"} alt="" />
+          <img
+            src={
+              form.image ||
+              "https://images.unsplash.com/photo-1438032005730-c779502df39b?auto=format&fit=crop&w=700&q=80"
+            }
+            alt=""
+          />
           <h2>{form.name || "Nome da igreja"}</h2>
           <p>{form.description || "Descrição da igreja."}</p>
         </div>
@@ -729,16 +789,1071 @@ function ChurchSiteManager({ siteInfo, onSave }) {
   );
 }
 
-function Stat({icon,label,value}) { return <div className="stat"><div className="stat-icon">{icon}</div><span>{label}</span><strong>{value}</strong></div> }
-function Progress({label,value}) { return <div className="progress-row"><div><span>{label}</span><b>{value}%</b></div><div className="progress"><i style={{width:`${value}%`}}/></div></div> }
-function Members() {
-  const members=[["AM","Ana Martins","ana@email.com","82%"],["RC","Rafael Costa","rafael@email.com","67%"],["LS","Larissa Silva","larissa@email.com","54%"],["ET","Eduardo Teles","eduardo@email.com","91%"]];
-  return <div className="panel"><div className="panel-title"><div><h2>Participantes</h2><p>Membros vinculados à igreja</p></div><button className="primary"><Plus size={16}/> Adicionar</button></div><div className="members">{members.map(m=><div className="member" key={m[1]}><span className="topic-avatar">{m[0]}</span><span><b>{m[1]}</b><small>{m[2]}</small></span><strong>{m[3]}</strong></div>)}</div></div>
+
+
+function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
+  const [tab, setTab] = useState("overview");
+  const [contents, setContents] = useState([]);
+  const [previewing, setPreviewing] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [loadError, setLoadError] = useState("");
+  const [loadingContents, setLoadingContents] = useState(true);
+  const [editing, setEditing] = useState(null);
+
+  useEffect(() => {
+    const loadDashboardData = async () => {
+      try {
+        setLoadError("");
+
+        const [materialsData, categoriesData] = await Promise.all([
+          apiRequest("/materiais/"),
+          apiRequest("/categorias/"),
+        ]);
+
+        console.log(
+          "Detalhes dos materiais:",
+          materialsData.map(item => ({
+            id: item.id,
+            title: item.title,
+            file: item.file,
+            material_type: item.material_type,
+            cover_image: item.cover_image,
+          }))
+        );
+        setContents(materialsData.map(mapMaterial));
+        setCategories(categoriesData);
+      } catch (error) {
+        setLoadError(error.message);
+      } finally {
+        setLoadingContents(false);
+      }
+    };
+
+    loadDashboardData();
+  }, []);
+
+  const [siteInfo, setSiteInfo] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("tlc_church_site") || "null") || {
+        name: "Paróquia São José",
+        description: "Conteúdos oficiais e formações do TLC.",
+        image: ""
+      };
+    } catch {
+      return {
+        name: "Paróquia São José",
+        description: "Conteúdos oficiais e formações do TLC.",
+        image: ""
+      };
+    }
+  });
+
+  const saveSite = (newInfo) => {
+    setSiteInfo(newInfo);
+    localStorage.setItem("tlc_church_site", JSON.stringify(newInfo));
+  };
+
+  const buildMaterialFormData = (item) => {
+    const formData = new FormData();
+
+    formData.append("title", item.title);
+    formData.append("description", item.desc || "");
+    formData.append("additional_info", item.meta || "");
+    formData.append("category", item.category);
+    formData.append(
+      "material_type",
+      item.type === "PDF"
+        ? "pdf"
+        : item.type === "Vídeo"
+          ? "video"
+          : "image"
+    );
+    formData.append("kind", item.kind);
+    formData.append("is_published", String(item.published));
+
+    if (item.file instanceof File) {
+      formData.append("file", item.file);
+    }
+
+    if (item.coverFile instanceof File) {
+      formData.append("cover_image", item.coverFile);
+    }
+
+    return formData;
+  };
+
+  const addContent = async (item) => {
+    try {
+      const formData = buildMaterialFormData(item);
+
+      const savedMaterial = await apiRequest("/materiais/", {
+        method: "POST",
+        body: formData,
+      });
+
+      setContents(prev => [mapMaterial(savedMaterial), ...prev]);
+      setEditing(null);
+      setLoadError("");
+    } catch (error) {
+      setLoadError(error.message);
+    }
+  };
+
+  const updateContent = async (item) => {
+    try {
+      const formData = buildMaterialFormData(item);
+
+      const savedMaterial = await apiRequest(`/materiais/${item.id}/`, {
+        method: "PATCH",
+        body: formData,
+      });
+
+      setContents(prev =>
+        prev.map(c => c.id === item.id ? mapMaterial(savedMaterial) : c)
+      );
+
+      setEditing(null);
+      setLoadError("");
+    } catch (error) {
+      setLoadError(error.message);
+    }
+  };
+
+  const removeContent = async (id) => {
+    if (!window.confirm("Deseja realmente excluir este conteúdo?")) {
+      return;
+    }
+
+    try {
+      await apiRequest(`/materiais/${id}/`, {
+        method: "DELETE",
+      });
+
+      setContents(prev => prev.filter(c => c.id !== id));
+      setLoadError("");
+    } catch (error) {
+      setLoadError(error.message);
+    }
+  };
+
+  // Criar categoria
+  const createCategory = async (name) => {
+    const newCategory = await apiRequest("/categorias/", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+
+    setCategories(prev =>
+      [...prev, newCategory].sort((a, b) =>
+        a.name.localeCompare(b.name)
+      )
+    );
+
+    return newCategory;
+  };
+
+  // Editar categoria
+  const updateCategory = async (id, name) => {
+    try {
+      const updatedCategory = await apiRequest("/categorias/", {
+        method: "PATCH",
+        body: JSON.stringify({ id, name }),
+      });
+
+      setCategories(prev =>
+        prev
+          .map(c => c.id === id ? updatedCategory : c)
+          .sort((a, b) => a.name.localeCompare(b.name))
+      );
+
+      setLoadError("");
+    } catch (error) {
+      setLoadError(error.message);
+      throw error;
+    }
+  };
+
+  // Excluir categoria
+  const removeCategory = async (id, targetCategoryId = null) => {
+    try {
+      await apiRequest("/categorias/", {
+        method: "DELETE",
+        body: JSON.stringify({
+          id,
+          target_category_id: targetCategoryId,
+        }),
+      });
+
+      setCategories(prev => prev.filter(c => c.id !== id));
+      setLoadError("");
+    } catch (error) {
+      setLoadError(error.message);
+      throw error;
+    }
+  };
+
+  const totalPublished = contents.filter(c => c.published).length;
+
+  const churchImage = siteInfo.image ||
+    "https://images.unsplash.com/photo-1438032005730-c779502df39b?auto=format&fit=crop&w=700&q=80";
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <button className="logo-button">
+          <span className="logo-plus">✚</span> TLC <small>· IGREJA</small>
+        </button>
+
+        <nav>
+          <button className={tab === "overview" ? "active" : ""} onClick={() => setTab("overview")}>Dashboard</button>
+          <button className={tab === "members" ? "active" : ""} onClick={() => setTab("members")}>Membros</button>
+          <button className={tab === "courses" ? "active" : ""} onClick={() => setTab("courses")}>Conteúdos</button>
+          <button className={tab === "site" ? "active" : ""} onClick={() => setTab("site")}>Igreja</button>
+          <button onClick={onOpenMembers}>Área dos membros</button>
+        </nav>
+
+        <div className="top-actions">
+          <Bell size={19}/>
+          <button className="avatar">IG</button>
+          <button className="logout-mini" onClick={onLogout}>
+            <LogOut size={16}/>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <div className="container">
+          <div className="church-welcome">
+            <div className="church-title-wrap">
+              <img className="church-logo-preview" src={churchImage} alt="" />
+              <div>
+                <span className="eyebrow">PAINEL DA IGREJA</span>
+                <h1>{siteInfo.name}</h1>
+                <p>{siteInfo.description}</p>
+              </div>
+            </div>
+
+            <div className="church-badge">
+              <Building2 size={20}/> Igreja verificada
+            </div>
+          </div>
+
+          {loadError && (
+            <p className="login-error">{loadError}</p>
+          )}
+
+          {loadingContents && (
+            <p>Carregando conteúdos e categorias...</p>
+          )}
+
+          {tab === "overview" && (
+            <>
+              <div className="stats">
+                <Stat icon={<Users/>} label="Participantes ativos" value="128"/>
+                <Stat icon={<BookOpen/>} label="Conteúdos publicados" value={totalPublished}/>
+                <Stat icon={<FileText/>} label="Materiais" value={contents.filter(c => c.kind !== "curso").length}/>
+                <Stat icon={<Video/>} label="Cursos" value={contents.filter(c => c.kind === "curso" || c.type === "Vídeo").length}/>
+              </div>
+
+              <div className="two-cols">
+                <div className="panel">
+                  <h2>Conteúdos recentes</h2>
+
+                  {contents.length === 0 ? (
+                    <div className="empty-state">
+                      <BookOpen size={28}/>
+                      <b>Nenhum conteúdo cadastrado ainda</b>
+                      <span>Adicione cursos, vídeos, PDFs ou imagens para disponibilizá-los aos usuários.</span>
+                      <button className="primary" onClick={() => setTab("courses")}>
+                        <Plus size={16}/> Adicionar conteúdo
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="church-content-mini">
+                      {contents.slice(0, 4).map(c => (
+                        <div className="church-content-item" key={c.id}>
+                          <img src={c.image || churchImage} alt="" />
+                          <div>
+                            <b>{c.title}</b>
+                            <small>{c.category} · {c.type}</small>
+                          </div>
+                          <button onClick={() => {
+                            setEditing(c);
+                            setTab("courses");
+                          }}>
+                            <Settings size={15}/>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="panel">
+                  <h2>Ações rápidas</h2>
+                  <button className="quick" onClick={() => {
+                    setEditing({});
+                    setTab("courses");
+                  }}>
+                    <Plus/> Adicionar conteúdo <ArrowRight/>
+                  </button>
+                  <button className="quick" onClick={() => setTab("site")}>
+                    <Building2/> Administrar igreja <ArrowRight/>
+                  </button>
+                  <button className="quick" onClick={() => setTab("members")}>
+                    <Users/> Ver participantes <ArrowRight/>
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+
+          {tab === "members" && <Members />}
+
+          {tab === "courses" && (
+            previewing ? (
+              <ChurchContentPreview
+                content={previewing}
+                onBack={() => setPreviewing(null)}
+              />
+            ) : (
+              <ChurchContentManager
+                contents={contents}
+                categories={categories}
+                onPreview={setPreviewing}
+                onAdd={() => setEditing({})}
+                onEdit={setEditing}
+                onRemove={removeContent}
+                onOpenCourse={onOpenCourse}
+                onCreateCategory={createCategory}
+                onUpdateCategory={updateCategory}
+                onRemoveCategory={removeCategory}
+              />
+            )
+          )}
+
+          {tab === "site" && (
+            <ChurchSiteManager
+              siteInfo={siteInfo}
+              onSave={saveSite}
+            />
+          )}
+        </div>
+      </main>
+
+      {editing !== null && (
+        <ChurchContentForm
+          initial={editing}
+          defaultImage={churchImage}
+          categories={categories}
+          onCreateCategory={createCategory}
+          onClose={() => setEditing(null)}
+          onSave={editing.id ? updateContent : addContent}
+        />
+      )}
+    </div>
+  );
 }
-function Modal({title,onClose,children}) { return <div className="modal-backdrop"><div className="modal"><div className="modal-head"><h2>{title}</h2><button onClick={onClose}><X/></button></div>{children}</div></div> }
 
-createRoot(document.getElementById("root")).render(<App />);
 
+function ChurchContentPreview({ content, onBack }) {
+  return (
+    <div className="panel">
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          flexWrap: "wrap",
+          marginBottom: 20,
+        }}
+      >
+        <div>
+          <h2>{content.title}</h2>
+          <p>
+            {content.category || "Outros temas"} · {content.type}
+          </p>
+        </div>
+
+        <button className="secondary" onClick={onBack}>
+          ← Voltar para conteúdos
+        </button>
+      </div>
+
+      <div style={{ marginBottom: 20 }}>
+        <p>{content.desc || "Sem descrição cadastrada."}</p>
+
+        {content.meta && (
+          <p>{content.meta}</p>
+        )}
+      </div>
+
+      {!content.fileUrl ? (
+        <div className="empty-state">
+          <b>Arquivo não encontrado</b>
+          <span>Este conteúdo não possui um arquivo disponível para visualização.</span>
+        </div>
+      ) : content.type === "PDF" ? (
+        <iframe
+          src={content.fileUrl}
+          title={content.title}
+          style={{
+            width: "100%",
+            height: "75vh",
+            border: "1px solid #ddd",
+            borderRadius: 8,
+          }}
+        />
+      ) : content.type === "Vídeo" ? (
+        <video
+          src={content.fileUrl}
+          controls
+          style={{
+            width: "100%",
+            maxHeight: "75vh",
+            borderRadius: 8,
+            background: "#000",
+          }}
+        >
+          Seu navegador não consegue reproduzir este vídeo.
+        </video>
+      ) : (
+        <img
+          src={content.fileUrl}
+          alt={content.title}
+          style={{
+            display: "block",
+            maxWidth: "100%",
+            maxHeight: "75vh",
+            objectFit: "contain",
+            margin: "0 auto",
+            borderRadius: 8,
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+
+function ChurchContentManager({
+  contents,
+  categories,
+  onPreview,
+  onAdd,
+  onEdit,
+  onRemove,
+  onOpenCourse,
+  onCreateCategory,
+  onUpdateCategory,
+  onRemoveCategory,
+}) {
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("Todos");
+
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
+  const [editingCategoryName, setEditingCategoryName] = useState("");
+  const [deletingCategoryId, setDeletingCategoryId] = useState(null);
+  const [targetCategoryId, setTargetCategoryId] = useState("");
+
+  const categoryNames = [
+    "Todos",
+    ...categories.map(c => c.name)
+  ];
+
+  const filtered = contents.filter(c => {
+    const text = `${c.title} ${c.desc || ""} ${c.category || ""}`.toLowerCase();
+
+    return (
+      text.includes(search.toLowerCase()) &&
+      (category === "Todos" || c.category === category)
+    );
+  });
+
+  const startEditingCategory = (cat) => {
+    setEditingCategoryId(cat.id);
+    setEditingCategoryName(cat.name);
+  };
+
+  const handleCreateCategory = async () => {
+    const name = window.prompt("Digite o nome da nova categoria:");
+  
+    if (!name || !name.trim()) return;
+  
+    try {
+      await onCreateCategory(name.trim());
+      alert("Categoria criada com sucesso!");
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  const saveCategory = async (id) => {
+    const name = editingCategoryName.trim();
+
+    if (!name) {
+      alert("Digite um nome para a categoria.");
+      return;
+    }
+
+    try {
+      await onUpdateCategory(id, name);
+      setEditingCategoryId(null);
+      setEditingCategoryName("");
+      setCategory("Todos");
+    } catch (error) {
+      // O erro já é exibido pelo Dashboard.
+    }
+  };
+
+  const startDeletingCategory = (cat) => {
+    const linkedCount = contents.filter(
+      c => c.categoryId === cat.id
+    ).length;
+
+    if (linkedCount === 0) {
+      if (!window.confirm(`Deseja excluir a categoria "${cat.name}"?`)) {
+        return;
+      }
+
+      onRemoveCategory(cat.id).then(() => {
+        setCategory("Todos");
+      }).catch(() => {});
+
+      return;
+    }
+
+    setDeletingCategoryId(cat.id);
+    setTargetCategoryId("");
+  };
+
+  const confirmDeleteCategory = async () => {
+    if (!targetCategoryId) {
+      alert("Escolha uma categoria para receber os conteúdos.");
+      return;
+    }
+
+    const cat = categories.find(c => c.id === deletingCategoryId);
+
+    if (!window.confirm(
+      `Os conteúdos de "${cat?.name}" serão transferidos para a categoria escolhida. Deseja continuar?`
+    )) {
+      return;
+    }
+
+    try {
+      await onRemoveCategory(
+        deletingCategoryId,
+        Number(targetCategoryId)
+      );
+
+      setDeletingCategoryId(null);
+      setTargetCategoryId("");
+      setCategory("Todos");
+    } catch (error) {
+      // O erro já é exibido pelo Dashboard.
+    }
+  };
+
+  return (
+    <div>
+      <div className="church-section-head">
+        <div>
+          <h2>Gerenciar conteúdos</h2>
+          <p>Cadastre e administre os conteúdos que a igreja disponibilizará no site.</p>
+        </div>
+
+        <button className="primary" onClick={onAdd}>
+          <Plus size={17}/> Novo conteúdo
+        </button>
+      </div>
+
+      <div className="panel" style={{ marginBottom: 24 }}>
+       <div className="panel-title">
+         <div>
+           <h2>Categorias cadastradas</h2>
+           <p>Edite os nomes ou organize as categorias existentes.</p>
+         </div>
+
+         <button
+           className="secondary"
+           onClick={handleCreateCategory}
+         >
+           <Plus size={17} /> Nova categoria
+         </button>
+       </div>
+
+        {categories.length === 0 ? (
+          <p>Nenhuma categoria cadastrada.</p>
+        ) : (
+          <div>
+            {categories.map(cat => {
+              const linkedCount = contents.filter(
+                c => c.categoryId === cat.id
+              ).length;
+
+              return (
+                <div
+                  key={cat.id}
+                  style={{
+                    padding: "14px 0",
+                    borderBottom: "1px solid #eee",
+                  }}
+                >
+                  {editingCategoryId === cat.id ? (
+                    <div style={{
+                      display: "flex",
+                      gap: 8,
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                    }}>
+                      <input
+                        className="plain-input"
+                        value={editingCategoryName}
+                        onChange={e => setEditingCategoryName(e.target.value)}
+                        placeholder="Nome da categoria"
+                      />
+
+                      <button
+                        className="primary"
+                        onClick={() => saveCategory(cat.id)}
+                      >
+                        <CheckCircle2 size={16}/> Salvar
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setEditingCategoryId(null);
+                          setEditingCategoryName("");
+                        }}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  ) : (
+                    <div style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 12,
+                      flexWrap: "wrap",
+                    }}>
+                      <div>
+                        <strong>{cat.name}</strong>
+                        <div>
+                          <small>
+                            {linkedCount} conteúdo(s) vinculado(s)
+                          </small>
+                        </div>
+                      </div>
+
+                      <div className="admin-actions">
+                        <button
+                          onClick={() => startEditingCategory(cat)}
+                          title="Editar categoria"
+                        >
+                          <Settings size={17}/>
+                        </button>
+
+                        <button
+                          className="danger-button"
+                          onClick={() => startDeletingCategory(cat)}
+                          title="Excluir categoria"
+                        >
+                          <X size={17}/>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {deletingCategoryId === cat.id && (
+                    <div style={{
+                      marginTop: 14,
+                      padding: 14,
+                      background: "#f8f8f8",
+                      borderRadius: 8,
+                    }}>
+                      <p>
+                        Esta categoria possui {linkedCount} conteúdo(s).
+                        Escolha para onde deseja transferi-los:
+                      </p>
+
+                      <select
+                        className="plain-input"
+                        value={targetCategoryId}
+                        onChange={e => setTargetCategoryId(e.target.value)}
+                      >
+                        <option value="">Selecione uma categoria</option>
+
+                        {categories
+                          .filter(other => other.id !== cat.id)
+                          .map(other => (
+                            <option key={other.id} value={other.id}>
+                              {other.name}
+                            </option>
+                          ))}
+                      </select>
+
+                      <div style={{
+                        display: "flex",
+                        gap: 8,
+                        marginTop: 12,
+                      }}>
+                        <button
+                          className="danger-button"
+                          onClick={confirmDeleteCategory}
+                        >
+                          Transferir e excluir
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setDeletingCategoryId(null);
+                            setTargetCategoryId("");
+                          }}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="content-tools">
+        <div className="search-box">
+          <Search size={17}/>
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Buscar conteúdo..."
+          />
+        </div>
+
+        <select
+          value={category}
+          onChange={e => setCategory(e.target.value)}
+        >
+          {categoryNames.map(c => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="church-content-table">
+        {filtered.map(c => (
+          <div
+            className="church-admin-card"
+            key={c.id}
+            onClick={() => onPreview(c)}
+            style={{ cursor: "pointer" }}
+          >
+            <img src={c.image} alt="" />
+
+            <div className="church-admin-info">
+              <div className="admin-tags">
+                <span>{c.category || "Outros temas"}</span>
+                <span>{c.type || "PDF"}</span>
+                <span>{c.kind === "curso" ? "Curso" : "Material"}</span>
+                <span>{c.published ? "Publicado" : "Não publicado"}</span>
+              </div>
+
+              <h3>{c.title}</h3>
+              <p>{c.desc || "Conteúdo disponibilizado pela igreja."}</p>
+            </div>
+
+            <div className="admin-actions">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(c);
+               }}
+              title="Editar"
+            >
+                <Settings size={17}/>
+              </button>
+
+              <button
+                className="danger-button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRemove(c.id);
+                }}
+                title="Excluir"
+              >
+                <X size={17}/>
+              </button>
+            </div>
+          </div>
+        ))}
+
+        {filtered.length === 0 && (
+          <div className="empty-state">
+            <Search size={28}/>
+            <b>Nenhum conteúdo encontrado</b>
+            <span>Tente outra busca ou cadastre um novo conteúdo.</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+function ChurchContentForm({
+  initial,
+  defaultImage,
+  categories,
+  onCreateCategory,
+  onClose,
+  onSave
+}) {
+  const [form, setForm] = useState({
+    title: initial.title || "",
+    category: String(initial.categoryId || categories[0]?.id || ""),
+    type: initial.type || "PDF",
+    kind: initial.kind || "material",
+    desc: initial.desc || "",
+    meta: initial.meta || "",
+    image: initial.image || defaultImage,
+    fileName: initial.fileName || "",
+    file: null,
+    coverFile: null,
+    published: initial.published !== false
+  });
+
+  const update = (key, value) =>
+    setForm(prev => ({ ...prev, [key]: value }));
+
+  const readImage = (file) => {
+    if (!file) return;
+
+    update("coverFile", file);
+
+    const reader = new FileReader();
+    reader.onload = () => update("image", reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  const handleCreateCategory = async () => {
+    const name = window.prompt("Digite o nome da nova categoria:");
+
+    if (!name || !name.trim()) return;
+
+    try {
+      const newCategory = await onCreateCategory(name.trim());
+      update("category", String(newCategory.id));
+    } catch (error) {
+      window.alert(error.message);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (!form.title.trim()) return;
+
+    if (!form.category) {
+      window.alert("Selecione uma categoria.");
+      return;
+    }
+
+    if (initial.id && form.type !== initial.type && !form.file) {
+      window.alert("Selecione um novo arquivo para alterar o tipo do conteúdo.");
+      return;
+    }
+
+    if (!initial.id && !form.file) {
+      window.alert("Selecione um arquivo para cadastrar o conteúdo.");
+      return;
+    }
+
+    onSave({
+      ...form,
+      id: initial.id,
+      title: form.title.trim(),
+      desc: form.desc.trim()
+    });
+  };
+
+  return (
+    <div className="modal-backdrop">
+      <form className="modal church-content-modal" onSubmit={handleSubmit}>
+        <div className="modal-head">
+          <h2>{initial.id ? "Editar conteúdo" : "Adicionar conteúdo"}</h2>
+          <button type="button" onClick={onClose}>
+            <X/>
+          </button>
+        </div>
+
+        <div className="form-grid">
+          <label>
+            Título
+            <input
+              className="plain-input"
+              value={form.title}
+              onChange={e => update("title", e.target.value)}
+              placeholder="Ex.: Formação de líderes"
+              required
+            />
+          </label>
+
+          <label>
+            Categoria
+            <div style={{ display: "flex", gap: "8px" }}>
+              <select
+                className="plain-input"
+                style={{ flex: 1, minWidth: 0 }}
+                value={form.category}
+                onChange={e => update("category", e.target.value)}
+                required
+              >
+                <option value="">Selecione uma categoria</option>
+                {categories.map(c => (
+                  <option key={c.id} value={String(c.id)}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                className="secondary"
+                onClick={handleCreateCategory}
+                title="Criar categoria"
+              >
+                <Plus size={17}/>
+              </button>
+            </div>
+          </label>
+
+          <label>
+            Tipo
+            <select
+              className="plain-input"
+              value={form.type}
+              onChange={e => update("type", e.target.value)}
+            >
+              <option value="PDF">PDF</option>
+              <option value="Vídeo">Vídeo</option>
+              <option value="Imagem">Imagem</option>
+            </select>
+          </label>
+
+          <label>
+            Tipo de conteúdo
+            <select
+              className="plain-input"
+              value={form.kind}
+              onChange={e => update("kind", e.target.value)}
+            >
+              <option value="material">Material</option>
+              <option value="curso">Curso</option>
+            </select>
+          </label>
+        </div>
+
+        <label>
+          Descrição
+          <textarea
+            className="plain-input"
+            rows="4"
+            value={form.desc}
+            onChange={e => update("desc", e.target.value)}
+            placeholder="Descreva o conteúdo..."
+          />
+        </label>
+
+        <div className="form-grid">
+          <label>
+            Informação adicional
+            <input
+              className="plain-input"
+              value={form.meta}
+              onChange={e => update("meta", e.target.value)}
+              placeholder="Ex.: 20 min ou 8 MB"
+            />
+          </label>
+
+          <label>
+            Arquivo {initial.id && "(opcional para edição)"}
+            <input
+              className="plain-input"
+              type="file"
+              accept={
+                form.type === "PDF"
+                  ? ".pdf,application/pdf"
+                  : form.type === "Vídeo"
+                    ? "video/*"
+                    : "image/*"
+              }
+              required={!initial.id}
+              onChange={e => {
+                const file = e.target.files?.[0] || null;
+                update("file", file);
+                update("fileName", file?.name || "");
+              }}
+            />
+            {form.fileName && (
+              <small>Arquivo atual: {form.fileName}</small>
+            )}
+          </label>
+        </div>
+
+        <label>
+          Imagem/capa
+          <input
+            className="plain-input"
+            type="file"
+            accept="image/*"
+            onChange={e => readImage(e.target.files?.[0])}
+          />
+        </label>
+
+        {form.image && (
+          <img
+            className="form-image-preview"
+            src={form.image}
+            alt="Pré-visualização da capa"
+          />
+        )}
+
+        <label className="check-line">
+          <input
+            type="checkbox"
+            checked={form.published}
+            onChange={e => update("published", e.target.checked)}
+          />
+          Publicar conteúdo para os usuários
+        </label>
+
+        <div className="modal-actions">
+          <button
+            type="button"
+            className="secondary"
+            onClick={onClose}
+          >
+            Cancelar
+          </button>
+
+          <button type="submit" className="primary">
+            <CheckCircle2 size={16}/>
+            Salvar conteúdo
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+createRoot(document.getElementById("root")).render(
+  <App />
+);
 
 
 

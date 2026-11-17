@@ -33,6 +33,7 @@ ALLOWED_HOSTS = []
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
+    "http://localhost:5174",
     "http://localhost:5180",
 ]
 
@@ -152,5 +153,5 @@ REST_FRAMEWORK = {
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = "noreply@tlc.local"
 
-
+X_FRAME_OPTIONS = "SAMEORIGIN"
 
