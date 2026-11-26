@@ -236,6 +236,7 @@ class Material(models.Model):
         verbose_name_plural = "Materiais"
 
 
+
 class AdminProfile(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -243,10 +244,10 @@ class AdminProfile(models.Model):
         related_name="admin_profile",
         verbose_name="Conta de administrador",
     )
-    tlc = models.ForeignKey(
+    tlc = models.OneToOneField(
         TLCUnit,
         on_delete=models.PROTECT,
-        related_name="administrators",
+        related_name="administrator",
         verbose_name="TLC administrado",
     )
     created_at = models.DateTimeField(
@@ -261,4 +262,23 @@ class AdminProfile(models.Model):
         ordering = ["user__username"]
         verbose_name = "Administrador"
         verbose_name_plural = "Administradores"
-         
+
+
+class SuperAdminProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="superadmin_profile",
+        verbose_name="Conta de SuperADM",
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Data de criação",
+    )
+
+    def __str__(self):
+        return self.user.username
+
+    class Meta:
+        verbose_name = "Superadministrador"
+        verbose_name_plural = "Superadministradores"

@@ -60,15 +60,15 @@ async function apiRequest(endpoint, options = {}) {
 }
 
 function mapMaterial(item) {
-const mediaUrl = (url) => {
-  if (!url) return "";
+  const mediaUrl = (url) => {
+    if (!url) return "";
 
-  if (url.startsWith("http://127.0.0.1:8000")) {
-    return url.replace("http://127.0.0.1:8000", "");
-  }
+    if (url.startsWith("http://127.0.0.1:8000")) {
+      return url.replace("http://127.0.0.1:8000", "");
+    }
 
-  return url;
-};
+    return url;
+  };
 
   return {
     id: item.id,
@@ -77,22 +77,2125 @@ const mediaUrl = (url) => {
     categoryId: item.category,
     desc: item.description,
     type:
-     item.material_type === "pdf"
-     ? "PDF"
-     : item.material_type === "video"
-      ? "Vídeo"
-      : "Imagem",
+      item.material_type === "pdf"
+        ? "PDF"
+        : item.material_type === "video"
+          ? "Vídeo"
+          : "Imagem",
     kind: item.kind,
     meta: item.additional_info,
     image: mediaUrl(item.cover_image),
     fileName: item.file ? item.file.split("/").pop() : "",
     fileUrl:
-     item.material_type === "video"
-       ? `/api/materiais/${item.id}/video/`
-       : mediaUrl(item.file),
+      item.material_type === "video"
+        ? `/api/materiais/${item.id}/video/`
+        : mediaUrl(item.file),
     published: item.is_published,
   };
 }
+
+
+
+function SuperAdminDashboard({ onLogout, onOpenChurch }) {
+  const [activeTab, setActiveTab] = useState("overview");
+
+  const [regionais, setRegionais] = useState([]);
+  const [subregioes, setSubregioes] = useState([]);
+  const [dioceses, setDioceses] = useState([]);
+
+  // Dados das Igrejas
+  const [igrejas, setIgrejas] = useState([]);
+  const [selectedChurch, setSelectedChurch] = useState(null);
+  const [loadingChurches, setLoadingChurches] = useState(false);
+  const [churchError, setChurchError] = useState("");
+  const [churchSuccess, setChurchSuccess] = useState("");
+
+  // Cadastro de nova Igreja
+  const [showChurchForm, setShowChurchForm] = useState(false);
+  const [savingNewChurch, setSavingNewChurch] = useState(false);
+  const [searchNewChurchDiocese, setSearchNewChurchDiocese] = useState("");
+
+  const [newChurchForm, setNewChurchForm] = useState({
+    name: "",
+    admin_email: "",
+    admin_password: "",
+    diocese: "",
+  });
+
+  // Edição de Igreja
+  const [editingChurch, setEditingChurch] = useState(false);
+  const [savingChurch, setSavingChurch] = useState(false);
+  const [churchForm, setChurchForm] = useState({
+    name: "",
+    diocese: "",
+    admin_email: "",
+    admin_password: "",
+  });
+
+  // Busca e filtros das Igrejas
+  const [searchChurch, setSearchChurch] = useState("");
+  const [filterChurchRegionalId, setFilterChurchRegionalId] = useState("");
+  const [filterChurchSubregionId, setFilterChurchSubregionId] = useState("");
+  const [filterChurchDioceseId, setFilterChurchDioceseId] = useState("");
+
+  // Buscas
+  const [searchRegional, setSearchRegional] = useState("");
+  const [searchSubregion, setSearchSubregion] = useState("");
+  const [searchDiocese, setSearchDiocese] = useState("");
+
+  // Filtros das Sub-regiões
+  const [filterSubregionRegionalId, setFilterSubregionRegionalId] = useState("");
+
+  // Filtros das Dioceses
+  const [filterDioceseRegionalId, setFilterDioceseRegionalId] = useState("");
+  const [filterDioceseSubregionId, setFilterDioceseSubregionId] = useState("");
+
+  const [loadingHierarchy, setLoadingHierarchy] = useState(false);
+  const [hierarchyError, setHierarchyError] = useState("");
+  const [hierarchySuccess, setHierarchySuccess] = useState("");
+
+  // Campos de Regional
+  const [regionalName, setRegionalName] = useState("");
+  const [editingRegional, setEditingRegional] = useState(null);
+
+  // Campos de Sub-região
+  const [subregionName, setSubregionName] = useState("");
+  const [subregionRegionalId, setSubregionRegionalId] = useState("");
+  const [editingSubregion, setEditingSubregion] = useState(null);
+
+  // Campos de Diocese
+  const [dioceseName, setDioceseName] = useState("");
+  const [dioceseRegionalId, setDioceseRegionalId] = useState("");
+  const [dioceseSubregionId, setDioceseSubregionId] = useState("");
+  const [editingDiocese, setEditingDiocese] = useState(null);
+
+  // Sub-regiões disponíveis para a Diocese selecionada
+  const availableSubregions = useMemo(() => {
+    if (!dioceseRegionalId) return [];
+
+    return subregioes.filter(
+      (item) => String(item.regional) === String(dioceseRegionalId)
+    );
+  }, [subregioes, dioceseRegionalId]);
+
+  // Sub-regiões disponíveis nos filtros das Igrejas
+  const availableChurchSubregions = useMemo(() => {
+    return subregioes.filter(
+      (item) =>
+        !filterChurchRegionalId ||
+        String(item.regional) === String(filterChurchRegionalId)
+    );
+  }, [subregioes, filterChurchRegionalId]);
+
+  // Dioceses disponíveis nos filtros das Igrejas
+  const availableChurchDioceses = useMemo(() => {
+    return dioceses.filter((item) => {
+      const subregion = subregioes.find(
+        (s) => String(s.id) === String(item.subregion)
+      );
+
+      const matchesRegional =
+        !filterChurchRegionalId ||
+        (subregion &&
+          String(subregion.regional) === String(filterChurchRegionalId));
+
+      const matchesSubregion =
+        !filterChurchSubregionId ||
+        String(item.subregion) === String(filterChurchSubregionId);
+
+      return matchesRegional && matchesSubregion;
+    });
+  }, [
+    dioceses,
+    subregioes,
+    filterChurchRegionalId,
+    filterChurchSubregionId,
+  ]);
+
+  // Igrejas filtradas
+  const filteredChurches = useMemo(() => {
+    return igrejas.filter((igreja) => {
+      const diocese = dioceses.find(
+        (item) => String(item.id) === String(igreja.diocese)
+      );
+
+      const subregion = subregioes.find(
+        (item) => String(item.id) === String(diocese?.subregion)
+      );
+
+      const search = searchChurch.toLowerCase();
+
+      const matchesSearch = [
+        igreja.name,
+        igreja.admin_email,
+        igreja.diocese_name,
+        igreja.subregion_name,
+        igreja.regional_name,
+      ].some((value) =>
+        (value || "").toLowerCase().includes(search)
+      );
+
+      const matchesRegional =
+        !filterChurchRegionalId ||
+        String(subregion?.regional) === String(filterChurchRegionalId);
+
+      const matchesSubregion =
+        !filterChurchSubregionId ||
+        String(diocese?.subregion) === String(filterChurchSubregionId);
+
+      const matchesDiocese =
+        !filterChurchDioceseId ||
+        String(igreja.diocese) === String(filterChurchDioceseId);
+
+      return (
+        matchesSearch &&
+        matchesRegional &&
+        matchesSubregion &&
+        matchesDiocese
+      );
+    });
+  }, [
+    igrejas,
+    dioceses,
+    subregioes,
+    searchChurch,
+    filterChurchRegionalId,
+    filterChurchSubregionId,
+    filterChurchDioceseId,
+  ]);
+
+  // Dioceses disponíveis no cadastro de Igrejas
+  const filteredNewChurchDioceses = useMemo(() => {
+    const search = searchNewChurchDiocese.toLowerCase();
+
+    return dioceses.filter((item) =>
+      item.name.toLowerCase().includes(search)
+    );
+  }, [dioceses, searchNewChurchDiocese]);
+
+  // Hierarquia da Diocese selecionada no cadastro
+  const selectedNewChurchDiocese = dioceses.find(
+    (item) => String(item.id) === String(newChurchForm.diocese)
+  );
+
+  const selectedNewChurchSubregion = subregioes.find(
+    (item) =>
+      String(item.id) === String(selectedNewChurchDiocese?.subregion)
+  );
+
+  const selectedNewChurchRegional = regionais.find(
+    (item) =>
+      String(item.id) === String(selectedNewChurchSubregion?.regional)
+  );
+
+  const filteredRegionais = useMemo(() => {
+    return regionais.filter((item) =>
+      item.name.toLowerCase().includes(searchRegional.toLowerCase())
+    );
+  }, [regionais, searchRegional]);
+
+  const filteredSubregioes = useMemo(() => {
+    return subregioes.filter((item) => {
+      const matchesName = item.name
+        .toLowerCase()
+        .includes(searchSubregion.toLowerCase());
+
+      const matchesRegional =
+        !filterSubregionRegionalId ||
+        String(item.regional) === String(filterSubregionRegionalId);
+
+      return matchesName && matchesRegional;
+    });
+  }, [subregioes, searchSubregion, filterSubregionRegionalId]);
+
+  const availableDioceseFilterSubregions = useMemo(() => {
+    return subregioes.filter(
+      (item) =>
+        String(item.regional) === String(filterDioceseRegionalId)
+    );
+  }, [subregioes, filterDioceseRegionalId]);
+
+  const filteredDioceses = useMemo(() => {
+    return dioceses.filter((item) => {
+      const subregion = subregioes.find(
+        (s) => String(s.id) === String(item.subregion)
+      );
+
+      const matchesName = item.name
+        .toLowerCase()
+        .includes(searchDiocese.toLowerCase());
+
+      const matchesRegional =
+        !filterDioceseRegionalId ||
+        (subregion &&
+          String(subregion.regional) === String(filterDioceseRegionalId));
+
+      const matchesSubregion =
+        !filterDioceseSubregionId ||
+        String(item.subregion) === String(filterDioceseSubregionId);
+
+      return matchesName && matchesRegional && matchesSubregion;
+    });
+  }, [
+    dioceses,
+    subregioes,
+    searchDiocese,
+    filterDioceseRegionalId,
+    filterDioceseSubregionId,
+  ]);
+
+  // Carrega os três níveis da hierarquia
+  async function carregarHierarquia() {
+    setLoadingHierarchy(true);
+    setHierarchyError("");
+
+    try {
+      const [regionaisData, subregioesData, diocesesData] =
+        await Promise.all([
+          apiRequest("/hierarquia/regionais/"),
+          apiRequest("/hierarquia/subregioes/"),
+          apiRequest("/hierarquia/dioceses/"),
+        ]);
+
+      setRegionais(regionaisData);
+      setSubregioes(subregioesData);
+      setDioceses(diocesesData);
+    } catch (error) {
+      setHierarchyError(error.message);
+    } finally {
+      setLoadingHierarchy(false);
+    }
+  }
+
+  // Carrega as Igrejas cadastradas
+  async function carregarIgrejas() {
+    setLoadingChurches(true);
+    setChurchError("");
+
+    try {
+      const igrejasData = await apiRequest("/igrejas/");
+      setIgrejas(igrejasData);
+    } catch (error) {
+      setChurchError(error.message);
+    } finally {
+      setLoadingChurches(false);
+    }
+  }
+
+  // Cadastra uma nova Igreja
+  async function salvarNovaIgreja(event) {
+    event.preventDefault();
+
+    setChurchError("");
+    setChurchSuccess("");
+
+    if (!newChurchForm.diocese) {
+      setChurchError("Selecione uma Diocese.");
+      return;
+    }
+
+    const payload = {
+      name: newChurchForm.name.trim(),
+      admin_email: newChurchForm.admin_email.trim().toLowerCase(),
+      admin_password: newChurchForm.admin_password,
+      diocese: Number(newChurchForm.diocese),
+    };
+
+    setSavingNewChurch(true);
+
+    try {
+      await apiRequest("/igrejas/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+
+      await carregarIgrejas();
+
+      setNewChurchForm({
+        name: "",
+        admin_email: "",
+        admin_password: "",
+        diocese: "",
+      });
+
+      setSearchNewChurchDiocese("");
+      setShowChurchForm(false);
+
+      setChurchSuccess("Igreja cadastrada com sucesso!");
+    } catch (error) {
+      setChurchError(error.message);
+    } finally {
+      setSavingNewChurch(false);
+    }
+  }
+
+  // Prepara os dados para edição de uma Igreja
+  function iniciarEdicaoIgreja() {
+    setChurchForm({
+      name: selectedChurch.name || "",
+      diocese: String(selectedChurch.diocese || ""),
+      admin_email: selectedChurch.admin_email || "",
+      admin_password: "",
+    });
+
+    setChurchError("");
+    setChurchSuccess("");
+    setEditingChurch(true);
+  }
+
+  // Salva as alterações da Igreja
+  async function salvarEdicaoIgreja(event) {
+    event.preventDefault();
+
+    setChurchError("");
+    setChurchSuccess("");
+
+    const payload = {};
+
+    const novoNome = churchForm.name.trim();
+    const novoEmail = churchForm.admin_email.trim().toLowerCase();
+
+    if (novoNome !== selectedChurch.name) {
+      payload.name = novoNome;
+    }
+
+    if (String(churchForm.diocese) !== String(selectedChurch.diocese)) {
+      payload.diocese = Number(churchForm.diocese);
+    }
+
+    if (
+      novoEmail !==
+      (selectedChurch.admin_email || "").toLowerCase()
+    ) {
+      payload.admin_email = novoEmail;
+    }
+
+    if (churchForm.admin_password.trim() !== "") {
+      payload.admin_password = churchForm.admin_password;
+    }
+
+    // Não envia uma requisição se nada mudou
+    if (Object.keys(payload).length === 0) {
+      setEditingChurch(false);
+      setChurchSuccess("Nenhuma alteração foi realizada.");
+      return;
+    }
+
+    setSavingChurch(true);
+
+    try {
+      const updatedChurch = await apiRequest(
+        `/igrejas/${selectedChurch.id}/`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        }
+      );
+
+      setIgrejas((previous) =>
+        previous.map((igreja) =>
+          igreja.id === updatedChurch.id ? updatedChurch : igreja
+        )
+      );
+
+      setSelectedChurch(updatedChurch);
+      setEditingChurch(false);
+
+      setChurchSuccess("Igreja atualizada com sucesso!");
+    } catch (error) {
+      setChurchError(error.message);
+    } finally {
+      setSavingChurch(false);
+    }
+  }
+
+  // Carrega os dados quando a aba correspondente é aberta
+  useEffect(() => {
+    if (activeTab === "hierarchy" || activeTab === "churches") {
+      carregarHierarquia();
+    }
+
+    if (activeTab === "overview" || activeTab === "churches") {
+      carregarIgrejas();
+    }
+  }, [activeTab]);
+
+  // Limpa mensagens anteriores
+  function limparMensagens() {
+    setHierarchyError("");
+    setHierarchySuccess("");
+  }
+
+  // Cadastra ou edita uma Regional
+  async function salvarRegional(event) {
+    event.preventDefault();
+    limparMensagens();
+
+    try {
+      const editing = editingRegional !== null;
+
+      await apiRequest(
+        editing
+          ? `/hierarquia/regionais/${editingRegional}/`
+          : "/hierarquia/regionais/",
+        {
+          method: editing ? "PATCH" : "POST",
+          body: JSON.stringify({ name: regionalName }),
+        }
+      );
+
+      setRegionalName("");
+      setEditingRegional(null);
+
+      await carregarHierarquia();
+
+      setHierarchySuccess(
+        editing
+          ? "Regional atualizada com sucesso!"
+          : "Regional cadastrada com sucesso!"
+      );
+    } catch (error) {
+      setHierarchyError(error.message);
+    }
+  }
+
+  // Inicia a edição de uma Regional
+  function editarRegional(item) {
+    setRegionalName(item.name);
+    setEditingRegional(item.id);
+    limparMensagens();
+  }
+
+  // Exclui uma Regional
+  async function excluirRegional(id) {
+    if (!window.confirm("Deseja realmente excluir esta Regional?")) return;
+
+    limparMensagens();
+
+    try {
+      await apiRequest(`/hierarquia/regionais/${id}/`, {
+        method: "DELETE",
+      });
+
+      await carregarHierarquia();
+      setHierarchySuccess("Regional excluída com sucesso!");
+    } catch (error) {
+      setHierarchyError(error.message);
+    }
+  }
+
+  // Cadastra ou edita uma Sub-região
+  async function salvarSubregiao(event) {
+    event.preventDefault();
+    limparMensagens();
+
+    try {
+      const editing = editingSubregion !== null;
+
+      await apiRequest(
+        editing
+          ? `/hierarquia/subregioes/${editingSubregion}/`
+          : "/hierarquia/subregioes/",
+        {
+          method: editing ? "PATCH" : "POST",
+          body: JSON.stringify({
+            name: subregionName,
+            regional: Number(subregionRegionalId),
+          }),
+        }
+      );
+
+      setSubregionName("");
+      setSubregionRegionalId("");
+      setEditingSubregion(null);
+
+      await carregarHierarquia();
+
+      setHierarchySuccess(
+        editing
+          ? "Sub-região atualizada com sucesso!"
+          : "Sub-região cadastrada com sucesso!"
+      );
+    } catch (error) {
+      setHierarchyError(error.message);
+    }
+  }
+
+  // Inicia a edição de uma Sub-região
+  function editarSubregiao(item) {
+    setSubregionName(item.name);
+    setSubregionRegionalId(String(item.regional));
+    setEditingSubregion(item.id);
+    limparMensagens();
+  }
+
+  // Exclui uma Sub-região
+  async function excluirSubregiao(id) {
+    if (!window.confirm("Deseja realmente excluir esta Sub-região?")) return;
+
+    limparMensagens();
+
+    try {
+      await apiRequest(`/hierarquia/subregioes/${id}/`, {
+        method: "DELETE",
+      });
+
+      await carregarHierarquia();
+      setHierarchySuccess("Sub-região excluída com sucesso!");
+    } catch (error) {
+      setHierarchyError(error.message);
+    }
+  }
+
+  // Cadastra ou edita uma Diocese
+  async function salvarDiocese(event) {
+    event.preventDefault();
+    limparMensagens();
+
+    try {
+      const editing = editingDiocese !== null;
+
+      await apiRequest(
+        editing
+          ? `/hierarquia/dioceses/${editingDiocese}/`
+          : "/hierarquia/dioceses/",
+        {
+          method: editing ? "PATCH" : "POST",
+          body: JSON.stringify({
+            name: dioceseName,
+            subregion: Number(dioceseSubregionId),
+          }),
+        }
+      );
+
+      setDioceseName("");
+      setDioceseRegionalId("");
+      setDioceseSubregionId("");
+      setEditingDiocese(null);
+
+      await carregarHierarquia();
+
+      setHierarchySuccess(
+        editing
+          ? "Diocese atualizada com sucesso!"
+          : "Diocese cadastrada com sucesso!"
+      );
+    } catch (error) {
+      setHierarchyError(error.message);
+    }
+  }
+
+  // Inicia a edição de uma Diocese
+  function editarDiocese(item) {
+    const subregion = subregioes.find(
+      (sub) => sub.id === item.subregion
+    );
+
+    setDioceseName(item.name);
+    setDioceseRegionalId(
+      subregion ? String(subregion.regional) : ""
+    );
+    setDioceseSubregionId(String(item.subregion));
+    setEditingDiocese(item.id);
+    limparMensagens();
+  }
+
+  // Exclui uma Diocese
+  async function excluirDiocese(id) {
+    if (!window.confirm("Deseja realmente excluir esta Diocese?")) return;
+
+    limparMensagens();
+
+    try {
+      await apiRequest(`/hierarquia/dioceses/${id}/`, {
+        method: "DELETE",
+      });
+
+      await carregarHierarquia();
+      setHierarchySuccess("Diocese excluída com sucesso!");
+    } catch (error) {
+      setHierarchyError(error.message);
+    }
+  }
+
+  const tabs = [
+    { id: "overview", label: "Visão geral" },
+    { id: "churches", label: "Igrejas" },
+    { id: "hierarchy", label: "Hierarquia" },
+  ];
+
+  const stats = [
+    { label: "Igrejas cadastradas", description: "Total de unidades no sistema" },
+    { label: "Membros cadastrados", description: "Total de membros registrados" },
+    { label: "Materiais publicados", description: "Materiais disponíveis" },
+    { label: "Cursos cadastrados", description: "Cursos registrados" },
+  ];
+
+  const cardStyle = {
+    background: "#fff",
+    border: "1px solid #e1eaf2",
+    borderRadius: "10px",
+    padding: "20px",
+  };
+
+  const sectionTitleStyle = {
+    margin: "0 0 8px",
+    color: "#10243e",
+    fontSize: "20px",
+  };
+
+  const churchTableCellStyle = {
+    padding: "13px 12px",
+    borderBottom: "1px solid #e5edf5",
+    color: "#475569",
+    fontSize: "13px",
+  };
+
+  const mutedTextStyle = {
+    color: "#64748b",
+    fontSize: "14px",
+    margin: 0,
+    lineHeight: 1.6,
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#f4f8fc" }}>
+      <header
+        style={{
+          background: "#fff",
+          borderBottom: "1px solid #e5edf5",
+          padding: "0 24px",
+          minHeight: "72px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "16px",
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div
+            style={{
+              width: "42px",
+              height: "42px",
+              borderRadius: "9px",
+              background: "#07509a",
+              color: "#fff",
+              display: "grid",
+              placeItems: "center",
+              fontWeight: "bold",
+              fontSize: "18px",
+            }}
+          >
+            TLC
+          </div>
+
+          <div>
+            <strong style={{ color: "#10243e", display: "block" }}>
+              Movimento TLC
+            </strong>
+            <span style={{ color: "#64748b", fontSize: "13px" }}>
+              Administração geral
+            </span>
+          </div>
+        </div>
+
+        <button className="secondary" onClick={onLogout}>
+          Sair
+        </button>
+      </header>
+
+      <main className="container">
+        <div style={{ marginBottom: "26px" }}>
+          <p
+            style={{
+              color: "#07509a",
+              fontWeight: "600",
+              fontSize: "13px",
+              marginBottom: "8px",
+            }}
+          >
+            ÁREA DO SUPERADMINISTRADOR
+          </p>
+
+          <h1
+            style={{
+              color: "#10243e",
+              fontSize: "28px",
+              margin: "0 0 8px",
+            }}
+          >
+            Painel Administrativo
+          </h1>
+
+          <p style={mutedTextStyle}>
+            Gerencie as igrejas, acompanhe os dados e organize a estrutura
+            hierárquica do Movimento TLC.
+          </p>
+        </div>
+
+        <nav
+          style={{
+            display: "flex",
+            gap: "10px",
+            flexWrap: "wrap",
+            marginBottom: "24px",
+          }}
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              className={activeTab === tab.id ? "primary" : "secondary"}
+              onClick={() => setActiveTab(tab.id)}
+              aria-current={activeTab === tab.id ? "page" : undefined}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* VISÃO GERAL */}
+        {activeTab === "overview" && (
+          <>
+            <section
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                gap: "14px",
+                marginBottom: "24px",
+              }}
+            >
+              {stats.map((stat) => (
+                <div key={stat.label} style={cardStyle}>
+                  <p
+                    style={{
+                      color: "#64748b",
+                      fontSize: "14px",
+                      margin: "0 0 12px",
+                    }}
+                  >
+                    {stat.label}
+                  </p>
+
+                  <strong
+                    style={{
+                      display: "block",
+                      color: "#07509a",
+                      fontSize: "30px",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    —
+                  </strong>
+
+                  <p style={mutedTextStyle}>{stat.description}</p>
+                </div>
+              ))}
+            </section>
+
+            <section style={{ ...cardStyle, marginTop: "20px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "12px",
+                  flexWrap: "wrap",
+                  marginBottom: "16px",
+                }}
+              >
+                <div>
+                  <h2 style={sectionTitleStyle}>Igrejas cadastradas</h2>
+                  <p style={mutedTextStyle}>
+                    Unidades do Movimento TLC registradas no sistema.
+                  </p>
+                </div>
+
+                <button
+                  className="secondary"
+                  onClick={() => setActiveTab("churches")}
+                >
+                  Ver todas
+                </button>
+              </div>
+
+              <input
+                type="text"
+                placeholder="Buscar igreja pelo nome..."
+                value={searchChurch}
+                onChange={(e) => setSearchChurch(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "12px 14px",
+                  marginBottom: "16px",
+                  border: "1px solid #dbe4ee",
+                  borderRadius: "8px",
+                  fontSize: "14px",
+                  boxSizing: "border-box",
+                  outlineColor: "#07509a",
+                }}
+              />
+
+              {loadingChurches ? (
+                <p style={mutedTextStyle}>Carregando igrejas...</p>
+              ) : churchError ? (
+                <p style={{ color: "#dc2626", fontSize: "14px" }}>
+                  {churchError}
+                </p>
+              ) : igrejas.length === 0 ? (
+                <p style={mutedTextStyle}>
+                  Nenhuma igreja cadastrada no sistema.
+                </p>
+              ) : (
+                <div style={{ display: "grid", gap: "10px" }}>
+                  {filteredChurches.map((igreja) => (
+                    <button
+                    key={igreja.id}
+                    type="button"
+                    onClick={() => onOpenChurch(igreja)}
+                    style={{
+                      width: "100%",
+                      textAlign: "left",
+                      cursor: "pointer",
+                      padding: "14px",
+                      border: "1px solid #e5edf5",
+                      borderRadius: "8px",
+                      background: "#f8fafc",
+                    }}
+                  >
+                      <strong
+                        style={{
+                          display: "block",
+                          color: "#10243e",
+                          fontSize: "15px",
+                          marginBottom: "5px",
+                        }}
+                      >
+                        {igreja.name}
+                      </strong>
+
+                      <p style={{ ...mutedTextStyle, fontSize: "13px" }}>
+                        {igreja.diocese_name || "Diocese não informada"}
+                        {igreja.regional_name
+                          ? ` • ${igreja.regional_name}`
+                          : ""}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+
+        {/* IGREJAS */}
+        {activeTab === "churches" && (
+          <section style={cardStyle}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "12px",
+                flexWrap: "wrap",
+                marginBottom: "20px",
+              }}
+            >
+              <div>
+                <h2 style={sectionTitleStyle}>
+                  Gerenciamento de Igrejas
+                </h2>
+                <p style={mutedTextStyle}>
+                  Consulte e localize as Igrejas cadastradas no Movimento TLC.
+                </p>
+              </div>
+
+              <button
+                className="primary"
+                type="button"
+                onClick={() => {
+                  setShowChurchForm(!showChurchForm);
+                  setSelectedChurch(null);
+                  setEditingChurch(false);
+                  setChurchError("");
+                  setChurchSuccess("");
+                }}
+              >
+                {showChurchForm ? "Fechar cadastro" : "Cadastrar Igreja"}
+              </button>
+            </div>
+
+            {showChurchForm && (
+              <form
+                onSubmit={salvarNovaIgreja}
+                style={{
+                  marginBottom: "24px",
+                  padding: "20px",
+                  border: "1px solid #cbd8e6",
+                  borderRadius: "10px",
+                  background: "#f8fbfe",
+                }}
+              >
+                <h3 style={{ color: "#10243e", marginTop: 0 }}>
+                  Cadastrar nova Igreja
+                </h3>
+
+                <label>Nome da Igreja</label>
+                <input
+                  type="text"
+                  value={newChurchForm.name}
+                  onChange={(event) =>
+                    setNewChurchForm({
+                      ...newChurchForm,
+                      name: event.target.value,
+                    })
+                  }
+                  placeholder="Nome da Igreja"
+                  required
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    padding: "10px",
+                    margin: "6px 0 14px",
+                    boxSizing: "border-box",
+                  }}
+                />
+
+                <label>E-mail do administrador</label>
+                <input
+                  type="email"
+                  value={newChurchForm.admin_email}
+                  onChange={(event) =>
+                    setNewChurchForm({
+                      ...newChurchForm,
+                      admin_email: event.target.value,
+                    })
+                  }
+                  placeholder="E-mail para acessar a área de ADM"
+                  required
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    padding: "10px",
+                    margin: "6px 0 14px",
+                    boxSizing: "border-box",
+                  }}
+                />
+
+                <label>Senha inicial do administrador</label>
+                <input
+                  type="password"
+                  value={newChurchForm.admin_password}
+                  onChange={(event) =>
+                    setNewChurchForm({
+                      ...newChurchForm,
+                      admin_password: event.target.value,
+                    })
+                  }
+                  placeholder="Mínimo de 8 caracteres"
+                  minLength={8}
+                  required
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    padding: "10px",
+                    margin: "6px 0 14px",
+                    boxSizing: "border-box",
+                  }}
+                />
+
+                <label>Buscar Diocese</label>
+                <input
+                  type="text"
+                  value={searchNewChurchDiocese}
+                  onChange={(event) => {
+                    setSearchNewChurchDiocese(event.target.value);
+                    setNewChurchForm({
+                      ...newChurchForm,
+                      diocese: "",
+                    });
+                  }}
+                  placeholder="Comece a digitar o nome da Diocese..."
+                  autoComplete="off"
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    padding: "10px",
+                    margin: "6px 0 10px",
+                    boxSizing: "border-box",
+                  }}
+                />
+
+                {searchNewChurchDiocese.trim() !== "" && !newChurchForm.diocese && (
+                  <div
+                    style={{
+                      border: "1px solid #cbd8e6",
+                      borderRadius: "8px",
+                      background: "#fff",
+                      marginBottom: "14px",
+                      maxHeight: "180px",
+                      overflowY: "auto",
+                    }}
+                  >
+                    {filteredNewChurchDioceses.length > 0 ? (
+                      filteredNewChurchDioceses.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setNewChurchForm({
+                              ...newChurchForm,
+                              diocese: String(item.id),
+                            });
+                            setSearchNewChurchDiocese(item.name);
+                          }}
+                          style={{
+                            display: "block",
+                            width: "100%",
+                            padding: "12px",
+                            textAlign: "left",
+                            border: "none",
+                            borderBottom: "1px solid #edf0f4",
+                            background: "#fff",
+                            cursor: "pointer",
+                            color: "#10243e",
+                          }}
+                        >
+                          {item.name}
+                        </button>
+                      ))
+                    ) : (
+                      <p style={{ padding: "12px", margin: 0, color: "#777" }}>
+                        Nenhuma Diocese encontrada.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <label>Diocese selecionada</label>
+                <div
+                  style={{
+                    padding: "10px",
+                    border: "1px solid #cbd8e6",
+                    borderRadius: "8px",
+                    background: "#f8fbfe",
+                    margin: "6px 0 14px",
+                    color: "#10243e",
+                  }}
+                >
+                  {selectedNewChurchDiocese?.name || "Nenhuma Diocese selecionada"}
+                </div>
+
+                {selectedNewChurchDiocese && (
+                  <div
+                    style={{
+                      padding: "12px",
+                      background: "#edf4fa",
+                      borderRadius: "8px",
+                      marginBottom: "18px",
+                    }}
+                  >
+                    <p style={mutedTextStyle}>
+                      <strong>Sub-região:</strong>{" "}
+                      {selectedNewChurchSubregion?.name || "Não identificada"}
+                    </p>
+
+                    <p style={{ ...mutedTextStyle, marginTop: "6px" }}>
+                      <strong>Regional:</strong>{" "}
+                      {selectedNewChurchRegional?.name || "Não identificada"}
+                    </p>
+                  </div>
+                )}
+
+                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                  <button
+                    className="primary"
+                    type="submit"
+                    disabled={savingNewChurch || dioceses.length === 0}
+                  >
+                    {savingNewChurch ? "Cadastrando..." : "Cadastrar Igreja"}
+                  </button>
+
+                  <button
+                    className="secondary"
+                    type="button"
+                    disabled={savingNewChurch}
+                    onClick={() => {
+                      setShowChurchForm(false);
+                      setChurchError("");
+                      setNewChurchForm({
+                        name: "",
+                        admin_email: "",
+                        admin_password: "",
+                        diocese: "",
+                      });
+                      setSearchNewChurchDiocese("");
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {churchError && (
+              <div
+                style={{
+                  padding: "12px 16px",
+                  background: "#fff1f1",
+                  border: "1px solid #f1bcbc",
+                  color: "#a12626",
+                  borderRadius: "8px",
+                  marginBottom: "16px",
+                }}
+              >
+                {churchError}
+              </div>
+            )}
+
+            {churchSuccess && !selectedChurch && (
+              <p style={{ color: "#236b35" }}>{churchSuccess}</p>
+            )}
+
+            <div
+              className="content-tools"
+              style={{
+                marginBottom: "14px",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+              }}
+            >
+              <div className="search-box">
+                <Search size={17} />
+                <input
+                  value={searchChurch}
+                  onChange={(event) => setSearchChurch(event.target.value)}
+                  placeholder="Buscar Igreja ou e-mail do ADM..."
+                />
+              </div>
+
+              <select
+                value={filterChurchRegionalId}
+                onChange={(event) => {
+                  setFilterChurchRegionalId(event.target.value);
+                  setFilterChurchSubregionId("");
+                  setFilterChurchDioceseId("");
+                }}
+              >
+                <option value="">Todas as Regionais</option>
+                {regionais.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={filterChurchSubregionId}
+                onChange={(event) => {
+                  setFilterChurchSubregionId(event.target.value);
+                  setFilterChurchDioceseId("");
+                }}
+              >
+                <option value="">Todas as Sub-regiões</option>
+                {availableChurchSubregions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={filterChurchDioceseId}
+                onChange={(event) =>
+                  setFilterChurchDioceseId(event.target.value)
+                }
+              >
+                <option value="">Todas as Dioceses</option>
+                {availableChurchDioceses.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <p style={{ ...mutedTextStyle, marginBottom: "14px" }}>
+              Exibindo {filteredChurches.length} de {igrejas.length} Igrejas
+            </p>
+
+            {loadingChurches ? (
+              <p style={{ color: "#07509a" }}>Carregando Igrejas...</p>
+            ) : igrejas.length === 0 ? (
+              <p style={mutedTextStyle}>
+                Nenhuma Igreja cadastrada no sistema.
+              </p>
+            ) : filteredChurches.length === 0 ? (
+              <p style={mutedTextStyle}>
+                Nenhuma Igreja encontrada com os filtros selecionados.
+              </p>
+            ) : (
+              <div style={{ overflowX: "auto" }}>
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    minWidth: "850px",
+                    textAlign: "left",
+                  }}
+                >
+                  <thead>
+                    <tr style={{ background: "#f4f8fc" }}>
+                      {[
+                        "Igreja",
+                        "Diocese",
+                        "Sub-região",
+                        "Regional",
+                        "E-mail do ADM",
+                        "Ações",
+                      ].map((heading) => (
+                        <th
+                          key={heading}
+                          style={{
+                            padding: "13px 12px",
+                            color: "#334155",
+                            fontSize: "13px",
+                            borderBottom: "1px solid #dce6ef",
+                          }}
+                        >
+                          {heading}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {filteredChurches.map((igreja) => (
+                      <tr key={igreja.id}>
+                        <td style={churchTableCellStyle}>
+                          <strong style={{ color: "#10243e" }}>
+                            {igreja.name}
+                          </strong>
+                        </td>
+
+                        <td style={churchTableCellStyle}>
+                          {igreja.diocese_name}
+                        </td>
+
+                        <td style={churchTableCellStyle}>
+                          {igreja.subregion_name}
+                        </td>
+
+                        <td style={churchTableCellStyle}>
+                          {igreja.regional_name}
+                        </td>
+
+                        <td style={churchTableCellStyle}>
+                          {igreja.admin_email}
+                        </td>
+
+                        <td style={churchTableCellStyle}>
+                          <button
+                            className="secondary"
+                            type="button"
+                            onClick={() => {
+                              setSelectedChurch(igreja);
+                              setEditingChurch(false);
+                              setChurchError("");
+                              setChurchSuccess("");
+                            }}
+                          >
+                            Ver detalhes
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* DETALHES E EDIÇÃO DA IGREJA */}
+            {selectedChurch && (
+              <div
+                style={{
+                  marginTop: "24px",
+                  padding: "20px",
+                  border: "1px solid #cbd8e6",
+                  borderRadius: "10px",
+                  background: "#f8fbfe",
+                }}
+              >
+                <h3 style={{ color: "#10243e", marginTop: 0 }}>
+                  {editingChurch ? "Editar Igreja" : "Detalhes da Igreja"}
+                </h3>
+
+                {churchSuccess && (
+                  <p style={{ color: "#236b35" }}>{churchSuccess}</p>
+                )}
+
+                {editingChurch ? (
+                  <form onSubmit={salvarEdicaoIgreja}>
+                    <label>Nome da Igreja</label>
+                    <input
+                      type="text"
+                      value={churchForm.name}
+                      onChange={(event) =>
+                        setChurchForm({
+                          ...churchForm,
+                          name: event.target.value,
+                        })
+                      }
+                      required
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        padding: "10px",
+                        margin: "6px 0 14px",
+                        boxSizing: "border-box",
+                      }}
+                    />
+
+                    <label>Diocese</label>
+                    <select
+                      value={churchForm.diocese}
+                      onChange={(event) =>
+                        setChurchForm({
+                          ...churchForm,
+                          diocese: event.target.value,
+                        })
+                      }
+                      required
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        padding: "10px",
+                        margin: "6px 0 14px",
+                        boxSizing: "border-box",
+                      }}
+                    >
+                      {dioceses.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    <label>E-mail do ADM</label>
+                    <input
+                      type="email"
+                      value={churchForm.admin_email}
+                      onChange={(event) =>
+                        setChurchForm({
+                          ...churchForm,
+                          admin_email: event.target.value,
+                        })
+                      }
+                      required
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        padding: "10px",
+                        margin: "6px 0 14px",
+                        boxSizing: "border-box",
+                      }}
+                    />
+
+                    <label>Nova senha do ADM (opcional)</label>
+                    <input
+                      type="password"
+                      value={churchForm.admin_password}
+                      onChange={(event) =>
+                        setChurchForm({
+                          ...churchForm,
+                          admin_password: event.target.value,
+                        })
+                      }
+                      minLength={8}
+                      placeholder="Deixe vazio para manter a senha atual"
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        padding: "10px",
+                        margin: "6px 0 18px",
+                        boxSizing: "border-box",
+                      }}
+                    />
+
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "10px",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <button
+                        className="primary"
+                        type="submit"
+                        disabled={savingChurch}
+                      >
+                        {savingChurch ? "Salvando..." : "Salvar alterações"}
+                      </button>
+
+                      <button
+                        className="secondary"
+                        type="button"
+                        onClick={() => {
+                          setEditingChurch(false);
+                          setChurchError("");
+                          setChurchSuccess("");
+                        }}
+                        disabled={savingChurch}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <p style={mutedTextStyle}>
+                      <strong>Nome:</strong> {selectedChurch.name}
+                    </p>
+
+                    <p style={{ ...mutedTextStyle, marginTop: "8px" }}>
+                      <strong>Diocese:</strong> {selectedChurch.diocese_name}
+                    </p>
+
+                    <p style={{ ...mutedTextStyle, marginTop: "8px" }}>
+                      <strong>Sub-região:</strong> {selectedChurch.subregion_name}
+                    </p>
+
+                    <p style={{ ...mutedTextStyle, marginTop: "8px" }}>
+                      <strong>Regional:</strong> {selectedChurch.regional_name}
+                    </p>
+
+                    <p style={{ ...mutedTextStyle, marginTop: "8px" }}>
+                      <strong>E-mail do ADM:</strong> {selectedChurch.admin_email}
+                    </p>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "10px",
+                        flexWrap: "wrap",
+                        marginTop: "14px",
+                      }}
+                    >
+                      <button
+                        className="primary"
+                        type="button"
+                        onClick={iniciarEdicaoIgreja}
+                      >
+                        Editar Igreja
+                      </button>
+
+                      <button
+                        className="secondary"
+                        type="button"
+                        onClick={() => {
+                          setSelectedChurch(null);
+                          setEditingChurch(false);
+                          setChurchSuccess("");
+                          setChurchError("");
+                        }}
+                      >
+                        Fechar detalhes
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* HIERARQUIA */}
+        {activeTab === "hierarchy" && (
+          <section style={cardStyle}>
+            <h2 style={sectionTitleStyle}>Estrutura hierárquica</h2>
+
+            <p style={{ ...mutedTextStyle, marginBottom: "22px" }}>
+              Cadastre e organize as Regionais, Sub-regiões e Dioceses do Movimento TLC.
+            </p>
+
+            {loadingHierarchy && (
+              <p style={{ color: "#07509a", marginBottom: "16px" }}>
+                Carregando dados da hierarquia...
+              </p>
+            )}
+
+            {hierarchyError && (
+              <div
+                style={{
+                  padding: "12px 16px",
+                  background: "#fff1f1",
+                  border: "1px solid #f1bcbc",
+                  color: "#a12626",
+                  borderRadius: "8px",
+                  marginBottom: "16px",
+                }}
+              >
+                {hierarchyError}
+              </div>
+            )}
+
+            {hierarchySuccess && (
+              <div
+                style={{
+                  padding: "12px 16px",
+                  background: "#edf9f0",
+                  border: "1px solid #b9e3c2",
+                  color: "#236b35",
+                  borderRadius: "8px",
+                  marginBottom: "16px",
+                }}
+              >
+                {hierarchySuccess}
+              </div>
+            )}
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gap: "18px",
+                alignItems: "start",
+              }}
+            >
+              {/* REGIONAIS */}
+              <div
+                style={{
+                  padding: "18px",
+                  border: "1px solid #e1eaf2",
+                  borderRadius: "10px",
+                  background: "#f8fbfe",
+                }}
+              >
+                <h3 style={{ color: "#10243e", marginTop: 0 }}>
+                  01. Regionais
+                </h3>
+
+                <p style={mutedTextStyle}>
+                  Cadastre as Regionais que organizam as Sub-regiões.
+                </p>
+
+                <form onSubmit={salvarRegional} style={{ marginTop: "18px" }}>
+                  <label style={{ display: "block", marginBottom: "6px", color: "#334155" }}>
+                    Nome da Regional
+                  </label>
+
+                  <input
+                    type="text"
+                    value={regionalName}
+                    onChange={(event) => setRegionalName(event.target.value)}
+                    placeholder="Ex.: Regional Centro"
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "11px",
+                      border: "1px solid #cbd8e6",
+                      borderRadius: "7px",
+                      marginBottom: "10px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+
+                  <button className="primary" type="submit" disabled={loadingHierarchy}>
+                    {editingRegional !== null ? "Salvar alterações" : "Cadastrar Regional"}
+                  </button>
+
+                  {editingRegional !== null && (
+                    <button
+                      className="secondary"
+                      type="button"
+                      style={{ marginLeft: "8px" }}
+                      onClick={() => {
+                        setRegionalName("");
+                        setEditingRegional(null);
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                  )}
+                </form>
+
+                <div style={{ marginTop: "22px" }}>
+                  <strong style={{ color: "#10243e" }}>
+                    Regionais cadastradas ({regionais.length})
+                  </strong>
+
+                  <div
+                    className="content-tools"
+                    style={{
+                      marginTop: "12px",
+                      gridTemplateColumns: "1fr",
+                    }}
+                  >
+                    <div className="search-box">
+                      <Search size={17} />
+                      <input
+                        value={searchRegional}
+                        onChange={(e) => setSearchRegional(e.target.value)}
+                        placeholder="Buscar Regional..."
+                      />
+                    </div>
+                  </div>
+
+                  <p style={mutedTextStyle}>
+                    Exibindo {filteredRegionais.length} de {regionais.length} regionais
+                  </p>
+
+                  {regionais.length === 0 ? (
+                    <p style={{ ...mutedTextStyle, marginTop: "10px" }}>
+                      Nenhuma Regional cadastrada.
+                    </p>
+                  ) : (
+                    filteredRegionais.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          padding: "12px",
+                          background: "#fff",
+                          border: "1px solid #e1eaf2",
+                          borderRadius: "7px",
+                          marginTop: "10px",
+                        }}
+                      >
+                        <strong style={{ color: "#10243e" }}>{item.name}</strong>
+
+                        <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
+                          <button
+                            className="secondary"
+                            type="button"
+                            onClick={() => editarRegional(item)}
+                          >
+                            Editar
+                          </button>
+
+                          <button
+                            className="secondary"
+                            type="button"
+                            onClick={() => excluirRegional(item.id)}
+                          >
+                            Excluir
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* SUB-REGIÕES */}
+              <div
+                style={{
+                  padding: "18px",
+                  border: "1px solid #e1eaf2",
+                  borderRadius: "10px",
+                  background: "#f8fbfe",
+                }}
+              >
+                <h3 style={{ color: "#10243e", marginTop: 0 }}>
+                  02. Sub-regiões
+                </h3>
+
+                <p style={mutedTextStyle}>
+                  Vincule cada Sub-região a uma Regional existente.
+                </p>
+
+                <form onSubmit={salvarSubregiao} style={{ marginTop: "18px" }}>
+                  <label style={{ display: "block", marginBottom: "6px", color: "#334155" }}>
+                    Nome da Sub-região
+                  </label>
+
+                  <input
+                    type="text"
+                    value={subregionName}
+                    onChange={(event) => setSubregionName(event.target.value)}
+                    placeholder="Ex.: Sub-região Norte"
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "11px",
+                      border: "1px solid #cbd8e6",
+                      borderRadius: "7px",
+                      marginBottom: "12px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+
+                  <label style={{ display: "block", marginBottom: "6px", color: "#334155" }}>
+                    Regional vinculada
+                  </label>
+
+                  <select
+                    value={subregionRegionalId}
+                    onChange={(event) => setSubregionRegionalId(event.target.value)}
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "11px",
+                      border: "1px solid #cbd8e6",
+                      borderRadius: "7px",
+                      marginBottom: "12px",
+                      boxSizing: "border-box",
+                      background: "#fff",
+                    }}
+                  >
+                    <option value="">Selecione uma Regional</option>
+                    {regionais.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    className="primary"
+                    type="submit"
+                    disabled={loadingHierarchy || regionais.length === 0}
+                  >
+                    {editingSubregion !== null ? "Salvar alterações" : "Cadastrar Sub-região"}
+                  </button>
+
+                  {editingSubregion !== null && (
+                    <button
+                      className="secondary"
+                      type="button"
+                      style={{ marginLeft: "8px" }}
+                      onClick={() => {
+                        setSubregionName("");
+                        setSubregionRegionalId("");
+                        setEditingSubregion(null);
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                  )}
+                </form>
+
+                <div style={{ marginTop: "22px" }}>
+                  <strong style={{ color: "#10243e" }}>
+                    Sub-regiões cadastradas ({subregioes.length})
+                  </strong>
+
+                  <div
+                    className="content-tools"
+                    style={{
+                      marginTop: "12px",
+                      gridTemplateColumns: "1fr",
+                    }}
+                  >
+                    <div className="search-box">
+                      <Search size={17} />
+                      <input
+                        value={searchSubregion}
+                        onChange={(e) => setSearchSubregion(e.target.value)}
+                        placeholder="Buscar Sub-região..."
+                      />
+                    </div>
+
+                    <select
+                      value={filterSubregionRegionalId}
+                      onChange={(e) => setFilterSubregionRegionalId(e.target.value)}
+                    >
+                      <option value="">Todas as Regionais</option>
+                      {regionais.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <p style={mutedTextStyle}>
+                    Exibindo {filteredSubregioes.length} de {subregioes.length} Sub-regiões
+                  </p>
+
+                  {subregioes.length === 0 ? (
+                    <p style={{ ...mutedTextStyle, marginTop: "10px" }}>
+                      Nenhuma Sub-região cadastrada.
+                    </p>
+                  ) : (
+                    filteredSubregioes.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          padding: "12px",
+                          background: "#fff",
+                          border: "1px solid #e1eaf2",
+                          borderRadius: "7px",
+                          marginTop: "10px",
+                        }}
+                      >
+                        <strong style={{ color: "#10243e" }}>{item.name}</strong>
+
+                        <p style={{ ...mutedTextStyle, marginTop: "5px" }}>
+                          Regional: {item.regional_name}
+                        </p>
+
+                        <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
+                          <button
+                            className="secondary"
+                            type="button"
+                            onClick={() => editarSubregiao(item)}
+                          >
+                            Editar
+                          </button>
+
+                          <button
+                            className="secondary"
+                            type="button"
+                            onClick={() => excluirSubregiao(item.id)}
+                          >
+                            Excluir
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* DIOCESES */}
+              <div
+                style={{
+                  padding: "18px",
+                  border: "1px solid #e1eaf2",
+                  borderRadius: "10px",
+                  background: "#f8fbfe",
+                }}
+              >
+                <h3 style={{ color: "#10243e", marginTop: 0 }}>
+                  03. Dioceses
+                </h3>
+
+                <p style={mutedTextStyle}>
+                  Vincule cada Diocese a uma Sub-região existente.
+                </p>
+
+                <form onSubmit={salvarDiocese} style={{ marginTop: "18px" }}>
+                  <label style={{ display: "block", marginBottom: "6px", color: "#334155" }}>
+                    Nome da Diocese
+                  </label>
+
+                  <input
+                    type="text"
+                    value={dioceseName}
+                    onChange={(event) => setDioceseName(event.target.value)}
+                    placeholder="Ex.: Diocese de São José"
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "11px",
+                      border: "1px solid #cbd8e6",
+                      borderRadius: "7px",
+                      marginBottom: "12px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+
+                  <label style={{ display: "block", marginBottom: "6px", color: "#334155" }}>
+                    Regional
+                  </label>
+
+                  <select
+                    value={dioceseRegionalId}
+                    onChange={(event) => {
+                      setDioceseRegionalId(event.target.value);
+                      setDioceseSubregionId("");
+                    }}
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "11px",
+                      border: "1px solid #cbd8e6",
+                      borderRadius: "7px",
+                      marginBottom: "12px",
+                      boxSizing: "border-box",
+                      background: "#fff",
+                    }}
+                  >
+                    <option value="">Selecione uma Regional</option>
+                    {regionais.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <label style={{ display: "block", marginBottom: "6px", color: "#334155" }}>
+                    Sub-região
+                  </label>
+
+                  <select
+                    value={dioceseSubregionId}
+                    onChange={(event) => setDioceseSubregionId(event.target.value)}
+                    required
+                    disabled={!dioceseRegionalId}
+                    style={{
+                      width: "100%",
+                      padding: "11px",
+                      border: "1px solid #cbd8e6",
+                      borderRadius: "7px",
+                      marginBottom: "12px",
+                      boxSizing: "border-box",
+                      background: "#fff",
+                    }}
+                  >
+                    <option value="">Selecione uma Sub-região</option>
+                    {availableSubregions.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    className="primary"
+                    type="submit"
+                    disabled={
+                      loadingHierarchy ||
+                      !dioceseRegionalId ||
+                      !dioceseSubregionId
+                    }
+                  >
+                    {editingDiocese !== null ? "Salvar alterações" : "Cadastrar Diocese"}
+                  </button>
+
+                  {editingDiocese !== null && (
+                    <button
+                      className="secondary"
+                      type="button"
+                      style={{ marginLeft: "8px" }}
+                      onClick={() => {
+                        setDioceseName("");
+                        setDioceseRegionalId("");
+                        setDioceseSubregionId("");
+                        setEditingDiocese(null);
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                  )}
+                </form>
+
+                <div style={{ marginTop: "22px" }}>
+                  <strong style={{ color: "#10243e" }}>
+                    Dioceses cadastradas ({dioceses.length})
+                  </strong>
+
+                  <div
+                    className="content-tools"
+                    style={{
+                      marginTop: "12px",
+                      gridTemplateColumns: "1fr",
+                    }}
+                  >
+                    <div className="search-box">
+                      <Search size={17} />
+                      <input
+                        value={searchDiocese}
+                        onChange={(e) => setSearchDiocese(e.target.value)}
+                        placeholder="Buscar Diocese..."
+                      />
+                    </div>
+
+                    <select
+                      value={filterDioceseRegionalId}
+                      onChange={(e) => {
+                        setFilterDioceseRegionalId(e.target.value);
+                        setFilterDioceseSubregionId("");
+                      }}
+                    >
+                      <option value="">Todas as Regionais</option>
+                      {regionais.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div style={{ marginBottom: "12px" }}>
+                    <select
+                      value={filterDioceseSubregionId}
+                      onChange={(e) => setFilterDioceseSubregionId(e.target.value)}
+                      disabled={!filterDioceseRegionalId}
+                      style={{
+                        width: "100%",
+                        height: "45px",
+                        border: "1px solid #dce6ef",
+                        borderRadius: "8px",
+                        background: "#fff",
+                        padding: "0 12px",
+                        color: "#536981",
+                      }}
+                    >
+                      <option value="">Todas as Sub-regiões</option>
+                      {availableDioceseFilterSubregions.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <p style={mutedTextStyle}>
+                    Exibindo {filteredDioceses.length} de {dioceses.length} Dioceses
+                  </p>
+
+                  {dioceses.length === 0 ? (
+                    <p style={{ ...mutedTextStyle, marginTop: "10px" }}>
+                      Nenhuma Diocese cadastrada.
+                    </p>
+                  ) : (
+                    filteredDioceses.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          padding: "12px",
+                          background: "#fff",
+                          border: "1px solid #e1eaf2",
+                          borderRadius: "7px",
+                          marginTop: "10px",
+                        }}
+                      >
+                        <strong style={{ color: "#10243e" }}>{item.name}</strong>
+
+                        <p style={{ ...mutedTextStyle, marginTop: "5px" }}>
+                          Sub-região: {item.subregion_name}
+                        </p>
+
+                        <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
+                          <button
+                            className="secondary"
+                            type="button"
+                            onClick={() => editarDiocese(item)}
+                          >
+                            Editar
+                          </button>
+
+                          <button
+                            className="secondary"
+                            type="button"
+                            onClick={() => excluirDiocese(item.id)}
+                          >
+                            Excluir
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
 
 
 function App() {
@@ -100,9 +2203,10 @@ function App() {
   const [role, setRole] = useState("member");
   const [selected, setSelected] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
+  const [adminChurch, setAdminChurch] = useState(null);
 
-  
-  
+
+
   // Verifica se existe uma sessão válida ao abrir ou atualizar a página.
   useEffect(() => {
     const restoreSession = async () => {
@@ -132,15 +2236,21 @@ function App() {
 
         const data = await response.json().catch(() => ({}));
 
-        if (!response.ok || !["admin", "member"].includes(data.role)) {
+        if (!response.ok || !["admin", "member", "superadmin"].includes(data.role)) {
           throw new Error("Sessão inválida.");
         }
 
-        const nextScreen = data.role === "admin" ? "church" : "home";
+        const nextScreen =
+          data.role === "superadmin"
+            ? "superadmin"
+            : data.role === "admin"
+              ? "church"
+              : "home";
 
-        setRole(data.role);
+        setRole(data.role === "admin" ? "church" : "member");
         setScreen(nextScreen);
         setSelected(null);
+        setAdminChurch(null);
 
         window.history.replaceState(
           { screen: nextScreen, selected: null },
@@ -177,13 +2287,16 @@ function App() {
       }
 
       const previousState = event.state;
+      setAdminChurch(previousState?.adminChurch ?? null);
 
       if (previousState?.screen) {
         setScreen(previousState.screen);
         setSelected(previousState.selected ?? null);
+        setAdminChurch(previousState?.adminChurch ?? null);
       } else {
         setScreen("login");
         setSelected(null);
+        setAdminChurch(null);
       }
     };
 
@@ -197,89 +2310,102 @@ function App() {
 
 
   // Troca de tela e registra a navegação no histórico.
-  const go = (next, nextSelected = selected) => {
+  const go = (next, nextSelected = selected, nextAdminChurch = adminChurch) => {
     window.history.pushState(
-      { screen: next, selected: nextSelected },
+      { screen: next, selected: nextSelected, adminChurch: nextAdminChurch },
       "",
       window.location.href
     );
 
     setScreen(next);
     setSelected(nextSelected);
+    setAdminChurch(nextAdminChurch);
   };
-  
-    const handleRegister = async ({ full_name, email, phone, password }) => {
-      const response = await fetch("http://127.0.0.1:8000/api/cadastro/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ full_name, email, phone, password }),
-      });
 
-      const data = await response.json();
+  const handleOpenChurch = (church) => {
+    go("church", null, church);
+  };
 
-      if (!response.ok) {
-        const details = data.error || data.detail || Object.values(data).flat().join(" ");
-        throw new Error(details || "Não foi possível criar a conta.");
-      }
+  const handleRegister = async ({ full_name, email, phone, password }) => {
+    const response = await fetch("http://127.0.0.1:8000/api/cadastro/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ full_name, email, phone, password }),
+    });
 
-      setSuccessMessage("Cadastro realizado com sucesso! Agora entre com seu e-mail e senha.");
-      go("login");
-    };
-    
-    const handleLogin = async (identifier, password) => {
-      const response = await fetch("http://127.0.0.1:8000/api/login/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier, password }),
-      });
-    
-      const data = await response.json();
-    
-      if (!response.ok) {
-        throw new Error(data.error || "Não foi possível realizar o login.");
-      }
-    
-      if (data.role !== "admin" && data.role !== "member") {
-        throw new Error("Não foi possível identificar o tipo da conta.");
-      }
-    
-      if (data.token) {
-        localStorage.setItem("tlc_token", data.token);
-      }
-    
-      go(data.role === "admin" ? "church" : "home");
-    };
-    
-    const handleLogout = async () => {
-      try {
-        await apiRequest("/logout/", {
-          method: "POST",
-        });
-      } catch (error) {
-        console.error("Erro ao encerrar a sessão:", error);
-      } finally {
-        localStorage.removeItem("tlc_token");
-    
-        setRole("member");
-        setSelected(null);
-    
-        window.history.pushState(
-          { screen: "login", selected: null },
-          "",
-          window.location.href
-        );
-    
-        setScreen("login");
-      }
-    };
-    
-    if (screen === "loading") {
-      return <p>Verificando sua sessão...</p>;
+    const data = await response.json();
+
+    if (!response.ok) {
+      const details = data.error || data.detail || Object.values(data).flat().join(" ");
+      throw new Error(details || "Não foi possível criar a conta.");
     }
 
-   if (screen === "register") { return <Register onBack={() => go("login")} onRegister={handleRegister} />; }
+    setSuccessMessage("Cadastro realizado com sucesso! Agora entre com seu e-mail e senha.");
+    go("login");
+  };
 
-   if (screen === "login") {
+  const handleLogin = async (identifier, password) => {
+    const response = await fetch("http://127.0.0.1:8000/api/login/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier, password }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Não foi possível realizar o login.");
+    }
+
+    if (!["admin", "member", "superadmin"].includes(data.role)) {
+      throw new Error("Não foi possível identificar o tipo da conta.");
+    }
+
+    if (data.token) {
+      localStorage.setItem("tlc_token", data.token);
+    }
+
+    const nextScreen =
+      data.role === "superadmin"
+        ? "superadmin"
+        : data.role === "admin"
+          ? "church"
+          : "home";
+
+    go(nextScreen);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await apiRequest("/logout/", {
+        method: "POST",
+      });
+    } catch (error) {
+      console.error("Erro ao encerrar a sessão:", error);
+    } finally {
+      localStorage.removeItem("tlc_token");
+
+      setRole("member");
+      setSelected(null);
+      setAdminChurch(null);
+
+      window.history.pushState(
+        { screen: "login", selected: null },
+        "",
+        window.location.href
+      );
+
+      setScreen("login");
+    }
+  };
+
+  if (screen === "loading") {
+    return <p>Verificando sua sessão...</p>;
+  }
+
+  if (screen === "register") { return <Register onBack={() => go("login")} onRegister={handleRegister} />; }
+
+  if (screen === "login") {
     return (
       <Login
         role={role}
@@ -292,12 +2418,24 @@ function App() {
   }
 
 
+  if (screen === "superadmin") {
+    return (
+      <SuperAdminDashboard
+        onLogout={handleLogout}
+        onOpenChurch={handleOpenChurch}
+      />
+    );
+  }
+
+
   if (screen === "church") {
     return (
       <ChurchDashboard
         onLogout={handleLogout}
         onOpenCourse={(course) => go("content", course)}
         onOpenMembers={() => go("home")}
+        churchContext={adminChurch}
+        onBackToSuperAdmin={() => go("superadmin", null, null)}
       />
     );
   }
@@ -440,12 +2578,12 @@ function Login({ role, setRole, onLogin, go, successMessage }) {
               className="secondary full"
               type="button"
               onClick={() => go("register")}
-           >
-             Criar uma conta
-           </button>
-         )}     
+            >
+              Criar uma conta
+            </button>
+          )}
 
-          
+
         </form>
       </div>
     </div>
@@ -530,7 +2668,7 @@ function Shell({ screen, go, onLogout, children }) {
   return (
     <div className="app">
       <header className="topbar">
-        <button className="mobile-menu"><Menu size={20}/></button>
+        <button className="mobile-menu"><Menu size={20} /></button>
         <button className="logo-button" onClick={() => go("home")}><span className="logo-plus">✚</span> TLC</button>
         <nav>
           <button className={screen === "home" ? "active" : ""} onClick={() => go("home")}>Início</button>
@@ -539,8 +2677,8 @@ function Shell({ screen, go, onLogout, children }) {
           <button className={screen === "forum" ? "active" : ""} onClick={() => go("forum")}>Fórum</button>
         </nav>
         <div className="top-actions">
-          <Search size={19}/><Bell size={19}/><button className="avatar" onClick={() => go("profile")}>JS</button>
-          <button className="logout-mini" onClick={onLogout}><LogOut size={16}/></button>
+          <Search size={19} /><Bell size={19} /><button className="avatar" onClick={() => go("profile")}>JS</button>
+          <button className="logout-mini" onClick={onLogout}><LogOut size={16} /></button>
         </div>
       </header>
       <main>{children}</main>
@@ -555,7 +2693,7 @@ function HomePage({ go }) {
         <div>
           <h1>Formação que<br /><strong>fortalece a missão.</strong></h1>
           <p>Acesse cursos e materiais oficiais do Movimento TLC<br />e caminhe com a gente nessa jornada.</p>
-          <button className="white-button" onClick={() => go("courses")}>Explorar conteúdos <ArrowRight size={16}/></button>
+          <button className="white-button" onClick={() => go("courses")}>Explorar conteúdos <ArrowRight size={16} /></button>
         </div>
         <div className="hero-art">✦</div>
       </section>
@@ -563,10 +2701,10 @@ function HomePage({ go }) {
       <SearchBox placeholder="Buscar cursos, materiais ou temas..." />
 
       <section>
-        <div className="section-title"><h2>Conteúdos em destaque</h2><button onClick={() => go("courses")}>Ver todos <ChevronRight size={15}/></button></div>
+        <div className="section-title"><h2>Conteúdos em destaque</h2><button onClick={() => go("courses")}>Ver todos <ChevronRight size={15} /></button></div>
         <div className="feature-grid">
           {mockCourses.map(c => <FeatureCard key={c.id} course={c} onClick={() => go("courses")} />)}
-          <FeatureCard course={{title:"Outros temas", category:"Outros temas", color:"gray"}} onClick={() => go("courses")} />
+          <FeatureCard course={{ title: "Outros temas", category: "Outros temas", color: "gray" }} onClick={() => go("courses")} />
         </div>
       </section>
     </div>
@@ -574,13 +2712,13 @@ function HomePage({ go }) {
 }
 
 function SearchBox({ placeholder }) {
-  return <div className="search-box"><Search size={18}/><input placeholder={placeholder}/></div>;
+  return <div className="search-box"><Search size={18} /><input placeholder={placeholder} /></div>;
 }
 
 function FeatureCard({ course, onClick }) {
   return (
     <button className={`feature-card ${course.color || "blue"}`} onClick={onClick}>
-      <BookOpen size={30}/><strong>{course.title}</strong><span>Acessar <ArrowRight size={14}/></span>
+      <BookOpen size={30} /><strong>{course.title}</strong><span>Acessar <ArrowRight size={14} /></span>
     </button>
   );
 }
@@ -610,8 +2748,8 @@ function CourseRow({ course, onOpen }) {
   return (
     <button className="course-row" onClick={onOpen}>
       <img src={course.image} alt="" />
-      <div className="course-info"><h3>{course.title}</h3><p>{course.desc}</p><div className="meta"><span>{course.type === "PDF" ? <FileText size={14}/> : <Video size={14}/>} {course.type}</span><span>{course.meta}</span></div></div>
-      <ArrowRight size={18}/>
+      <div className="course-info"><h3>{course.title}</h3><p>{course.desc}</p><div className="meta"><span>{course.type === "PDF" ? <FileText size={14} /> : <Video size={14} />} {course.type}</span><span>{course.meta}</span></div></div>
+      <ArrowRight size={18} />
     </button>
   );
 }
@@ -619,15 +2757,15 @@ function CourseRow({ course, onOpen }) {
 function ContentPage({ course, go }) {
   return (
     <div className="container">
-      <button className="back-button" onClick={() => go("courses")}><ArrowLeft size={16}/> Voltar</button>
+      <button className="back-button" onClick={() => go("courses")}><ArrowLeft size={16} /> Voltar</button>
       <section className="content-card">
         <div className="content-cover"><img src={course.image} alt="" /><div className="cover-title">{course.title}</div></div>
-        <div className="content-detail"><h1>{course.title}</h1><p>{course.desc}</p><div className="badges"><span><FileText size={14}/> {course.type}</span><span>{course.meta}</span></div><button className="primary">{course.type === "PDF" ? <><Download size={17}/> Baixar PDF</> : <><PlayCircle size={17}/> Assistir vídeo</>}</button></div>
+        <div className="content-detail"><h1>{course.title}</h1><p>{course.desc}</p><div className="badges"><span><FileText size={14} /> {course.type}</span><span>{course.meta}</span></div><button className="primary">{course.type === "PDF" ? <><Download size={17} /> Baixar PDF</> : <><PlayCircle size={17} /> Assistir vídeo</>}</button></div>
       </section>
       <h2 className="subheading">Conteúdos relacionados</h2>
       <div className="related">
-        <button><PlayCircle size={25}/><span><b>Vídeo: Introdução ao {course.title}</b><small>12 min</small></span><ArrowRight size={16}/></button>
-        <button><PlayCircle size={25}/><span><b>Quiz: O que você aprendeu?</b><small>10 perguntas</small></span><ArrowRight size={16}/></button>
+        <button><PlayCircle size={25} /><span><b>Vídeo: Introdução ao {course.title}</b><small>12 min</small></span><ArrowRight size={16} /></button>
+        <button><PlayCircle size={25} /><span><b>Quiz: O que você aprendeu?</b><small>10 perguntas</small></span><ArrowRight size={16} /></button>
       </div>
     </div>
   );
@@ -637,16 +2775,16 @@ function ForumPage() {
   const [showNew, setShowNew] = useState(false);
   return (
     <div className="container">
-      <div className="forum-head"><div><h1>Fórum</h1><p>Troque ideias, tire dúvidas e compartilhe experiências com outros participantes.</p></div><button className="primary" onClick={() => setShowNew(true)}><Plus size={17}/> Novo tópico</button></div>
+      <div className="forum-head"><div><h1>Fórum</h1><p>Troque ideias, tire dúvidas e compartilhe experiências com outros participantes.</p></div><button className="primary" onClick={() => setShowNew(true)}><Plus size={17} /> Novo tópico</button></div>
       <div className="tabs"><button className="active">Todos</button><button>Dúvidas</button><button>Compartilhamentos</button><button>Discussões</button></div>
-      <div className="topic-list">{mockTopics.map(([initials, title, name, time, replies]) => <button className="topic" key={title}><span className="topic-avatar">{initials}</span><span><b>{title}</b><small>{name} · {time} · {replies}</small></span><ArrowRight size={17}/></button>)}</div>
-      {showNew && <Modal title="Novo tópico" onClose={() => setShowNew(false)}><input className="plain-input" placeholder="Título do tópico"/><textarea className="plain-input" placeholder="Escreva sua mensagem..." rows="5"/><button className="primary full" onClick={() => setShowNew(false)}>Publicar tópico</button></Modal>}
+      <div className="topic-list">{mockTopics.map(([initials, title, name, time, replies]) => <button className="topic" key={title}><span className="topic-avatar">{initials}</span><span><b>{title}</b><small>{name} · {time} · {replies}</small></span><ArrowRight size={17} /></button>)}</div>
+      {showNew && <Modal title="Novo tópico" onClose={() => setShowNew(false)}><input className="plain-input" placeholder="Título do tópico" /><textarea className="plain-input" placeholder="Escreva sua mensagem..." rows="5" /><button className="primary full" onClick={() => setShowNew(false)}>Publicar tópico</button></Modal>}
     </div>
   );
 }
 
 function ProfilePage() {
-  return <div className="container narrow"><div className="profile-card"><div className="profile-avatar">JS</div><h1>João Silva</h1><p>Participante · Movimento TLC</p><div className="profile-actions"><button><Settings size={17}/> Configurações</button><button><ShieldCheck size={17}/> Privacidade e segurança</button></div></div></div>;
+  return <div className="container narrow"><div className="profile-card"><div className="profile-avatar">JS</div><h1>João Silva</h1><p>Participante · Movimento TLC</p><div className="profile-actions"><button><Settings size={17} /> Configurações</button><button><ShieldCheck size={17} /> Privacidade e segurança</button></div></div></div>;
 }
 
 function Stat({ icon, label, value }) {
@@ -791,7 +2929,7 @@ function ChurchSiteManager({ siteInfo, onSave }) {
 
 
 
-function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
+function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers, churchContext, onBackToSuperAdmin, }) {
   const [tab, setTab] = useState("overview");
   const [contents, setContents] = useState([]);
   const [previewing, setPreviewing] = useState(null);
@@ -799,6 +2937,12 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
   const [loadError, setLoadError] = useState("");
   const [loadingContents, setLoadingContents] = useState(true);
   const [editing, setEditing] = useState(null);
+  const churchQuery = churchContext?.id
+  ? `?tlc_id=${churchContext.id}`
+  : "";
+  const siteStorageKey = churchContext?.id
+  ? `tlc_church_site_${churchContext.id}`
+  : "tlc_church_site";
 
   useEffect(() => {
     const loadDashboardData = async () => {
@@ -806,8 +2950,8 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
         setLoadError("");
 
         const [materialsData, categoriesData] = await Promise.all([
-          apiRequest("/materiais/"),
-          apiRequest("/categorias/"),
+          apiRequest(`/materiais/${churchQuery}`),
+          apiRequest(`/categorias/${churchQuery}`),
         ]);
 
         console.log(
@@ -830,11 +2974,11 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
     };
 
     loadDashboardData();
-  }, []);
+  }, [churchQuery]);
 
   const [siteInfo, setSiteInfo] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem("tlc_church_site") || "null") || {
+      return JSON.parse(localStorage.getItem(siteStorageKey) || "null") || {
         name: "Paróquia São José",
         description: "Conteúdos oficiais e formações do TLC.",
         image: ""
@@ -850,7 +2994,7 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
 
   const saveSite = (newInfo) => {
     setSiteInfo(newInfo);
-    localStorage.setItem("tlc_church_site", JSON.stringify(newInfo));
+    localStorage.setItem(siteStorageKey, JSON.stringify(newInfo));
   };
 
   const buildMaterialFormData = (item) => {
@@ -886,7 +3030,7 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
     try {
       const formData = buildMaterialFormData(item);
 
-      const savedMaterial = await apiRequest("/materiais/", {
+      const savedMaterial = await apiRequest(`/materiais/${churchQuery}`, {
         method: "POST",
         body: formData,
       });
@@ -1000,9 +3144,20 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
   return (
     <div className="app">
       <header className="topbar">
-        <button className="logo-button">
-          <span className="logo-plus">✚</span> TLC <small>· IGREJA</small>
-        </button>
+        <div className="topbar-brand">
+          <button className="logo-button">
+            <span className="logo-plus">✚</span> TLC <small>· IGREJA</small>
+          </button>
+
+          {churchContext && (
+            <button
+              className="back-superadmin"
+              onClick={onBackToSuperAdmin}
+            >
+              ← Voltar ao SuperADM
+           </button>
+         )}
+       </div>
 
         <nav>
           <button className={tab === "overview" ? "active" : ""} onClick={() => setTab("overview")}>Dashboard</button>
@@ -1013,10 +3168,10 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
         </nav>
 
         <div className="top-actions">
-          <Bell size={19}/>
+          <Bell size={19} />
           <button className="avatar">IG</button>
           <button className="logout-mini" onClick={onLogout}>
-            <LogOut size={16}/>
+            <LogOut size={16} />
           </button>
         </div>
       </header>
@@ -1034,7 +3189,7 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
             </div>
 
             <div className="church-badge">
-              <Building2 size={20}/> Igreja verificada
+              <Building2 size={20} /> Igreja verificada
             </div>
           </div>
 
@@ -1049,10 +3204,10 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
           {tab === "overview" && (
             <>
               <div className="stats">
-                <Stat icon={<Users/>} label="Participantes ativos" value="128"/>
-                <Stat icon={<BookOpen/>} label="Conteúdos publicados" value={totalPublished}/>
-                <Stat icon={<FileText/>} label="Materiais" value={contents.filter(c => c.kind !== "curso").length}/>
-                <Stat icon={<Video/>} label="Cursos" value={contents.filter(c => c.kind === "curso" || c.type === "Vídeo").length}/>
+                <Stat icon={<Users />} label="Participantes ativos" value="128" />
+                <Stat icon={<BookOpen />} label="Conteúdos publicados" value={totalPublished} />
+                <Stat icon={<FileText />} label="Materiais" value={contents.filter(c => c.kind !== "curso").length} />
+                <Stat icon={<Video />} label="Cursos" value={contents.filter(c => c.kind === "curso" || c.type === "Vídeo").length} />
               </div>
 
               <div className="two-cols">
@@ -1061,11 +3216,11 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
 
                   {contents.length === 0 ? (
                     <div className="empty-state">
-                      <BookOpen size={28}/>
+                      <BookOpen size={28} />
                       <b>Nenhum conteúdo cadastrado ainda</b>
                       <span>Adicione cursos, vídeos, PDFs ou imagens para disponibilizá-los aos usuários.</span>
                       <button className="primary" onClick={() => setTab("courses")}>
-                        <Plus size={16}/> Adicionar conteúdo
+                        <Plus size={16} /> Adicionar conteúdo
                       </button>
                     </div>
                   ) : (
@@ -1081,7 +3236,7 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
                             setEditing(c);
                             setTab("courses");
                           }}>
-                            <Settings size={15}/>
+                            <Settings size={15} />
                           </button>
                         </div>
                       ))}
@@ -1095,13 +3250,13 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers }) {
                     setEditing({});
                     setTab("courses");
                   }}>
-                    <Plus/> Adicionar conteúdo <ArrowRight/>
+                    <Plus /> Adicionar conteúdo <ArrowRight />
                   </button>
                   <button className="quick" onClick={() => setTab("site")}>
-                    <Building2/> Administrar igreja <ArrowRight/>
+                    <Building2 /> Administrar igreja <ArrowRight />
                   </button>
                   <button className="quick" onClick={() => setTab("members")}>
-                    <Users/> Ver participantes <ArrowRight/>
+                    <Users /> Ver participantes <ArrowRight />
                   </button>
                 </div>
               </div>
@@ -1278,9 +3433,9 @@ function ChurchContentManager({
 
   const handleCreateCategory = async () => {
     const name = window.prompt("Digite o nome da nova categoria:");
-  
+
     if (!name || !name.trim()) return;
-  
+
     try {
       await onCreateCategory(name.trim());
       alert("Categoria criada com sucesso!");
@@ -1319,7 +3474,7 @@ function ChurchContentManager({
 
       onRemoveCategory(cat.id).then(() => {
         setCategory("Todos");
-      }).catch(() => {});
+      }).catch(() => { });
 
       return;
     }
@@ -1365,24 +3520,24 @@ function ChurchContentManager({
         </div>
 
         <button className="primary" onClick={onAdd}>
-          <Plus size={17}/> Novo conteúdo
+          <Plus size={17} /> Novo conteúdo
         </button>
       </div>
 
       <div className="panel" style={{ marginBottom: 24 }}>
-       <div className="panel-title">
-         <div>
-           <h2>Categorias cadastradas</h2>
-           <p>Edite os nomes ou organize as categorias existentes.</p>
-         </div>
+        <div className="panel-title">
+          <div>
+            <h2>Categorias cadastradas</h2>
+            <p>Edite os nomes ou organize as categorias existentes.</p>
+          </div>
 
-         <button
-           className="secondary"
-           onClick={handleCreateCategory}
-         >
-           <Plus size={17} /> Nova categoria
-         </button>
-       </div>
+          <button
+            className="secondary"
+            onClick={handleCreateCategory}
+          >
+            <Plus size={17} /> Nova categoria
+          </button>
+        </div>
 
         {categories.length === 0 ? (
           <p>Nenhuma categoria cadastrada.</p>
@@ -1419,7 +3574,7 @@ function ChurchContentManager({
                         className="primary"
                         onClick={() => saveCategory(cat.id)}
                       >
-                        <CheckCircle2 size={16}/> Salvar
+                        <CheckCircle2 size={16} /> Salvar
                       </button>
 
                       <button
@@ -1453,7 +3608,7 @@ function ChurchContentManager({
                           onClick={() => startEditingCategory(cat)}
                           title="Editar categoria"
                         >
-                          <Settings size={17}/>
+                          <Settings size={17} />
                         </button>
 
                         <button
@@ -1461,7 +3616,7 @@ function ChurchContentManager({
                           onClick={() => startDeletingCategory(cat)}
                           title="Excluir categoria"
                         >
-                          <X size={17}/>
+                          <X size={17} />
                         </button>
                       </div>
                     </div>
@@ -1527,7 +3682,7 @@ function ChurchContentManager({
 
       <div className="content-tools">
         <div className="search-box">
-          <Search size={17}/>
+          <Search size={17} />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -1572,10 +3727,10 @@ function ChurchContentManager({
                 onClick={(e) => {
                   e.stopPropagation();
                   onEdit(c);
-               }}
-              title="Editar"
-            >
-                <Settings size={17}/>
+                }}
+                title="Editar"
+              >
+                <Settings size={17} />
               </button>
 
               <button
@@ -1586,7 +3741,7 @@ function ChurchContentManager({
                 }}
                 title="Excluir"
               >
-                <X size={17}/>
+                <X size={17} />
               </button>
             </div>
           </div>
@@ -1594,7 +3749,7 @@ function ChurchContentManager({
 
         {filtered.length === 0 && (
           <div className="empty-state">
-            <Search size={28}/>
+            <Search size={28} />
             <b>Nenhum conteúdo encontrado</b>
             <span>Tente outra busca ou cadastre um novo conteúdo.</span>
           </div>
@@ -1687,7 +3842,7 @@ function ChurchContentForm({
         <div className="modal-head">
           <h2>{initial.id ? "Editar conteúdo" : "Adicionar conteúdo"}</h2>
           <button type="button" onClick={onClose}>
-            <X/>
+            <X />
           </button>
         </div>
 
@@ -1727,7 +3882,7 @@ function ChurchContentForm({
                 onClick={handleCreateCategory}
                 title="Criar categoria"
               >
-                <Plus size={17}/>
+                <Plus size={17} />
               </button>
             </div>
           </label>
@@ -1842,7 +3997,7 @@ function ChurchContentForm({
           </button>
 
           <button type="submit" className="primary">
-            <CheckCircle2 size={16}/>
+            <CheckCircle2 size={16} />
             Salvar conteúdo
           </button>
         </div>
@@ -1854,8 +4009,3 @@ function ChurchContentForm({
 createRoot(document.getElementById("root")).render(
   <App />
 );
-
-
-
-
-

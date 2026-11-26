@@ -1,6 +1,7 @@
 
 from django.contrib.auth import get_user_model, authenticate
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404
 from django.http import StreamingHttpResponse, HttpResponse
 import mimetypes
@@ -21,13 +22,22 @@ from .models import (
     MemberProfile,
     TLCUnit,
     AdminProfile,
+    SuperAdminProfile,
     Category,
     Material,
+    Regional,
+    Subregion,
+    Diocese,
 )
+
 from .serializers import (
     MemberRegistrationSerializer,
     CategorySerializer,
     MaterialSerializer,
+    RegionalSerializer,
+    SubregionSerializer,
+    DioceseSerializer,
+    TLCUnitManagementSerializer,
 )
 
 
@@ -125,6 +135,10 @@ def login_member(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    superadmin_profile = SuperAdminProfile.objects.filter(
+        user=authenticated_user
+    ).first()
+
     admin_profile = (
         AdminProfile.objects
         .select_related("tlc")
@@ -139,7 +153,16 @@ def login_member(request):
         .first()
     )
 
-    if admin_profile is not None:
+    if superadmin_profile is not None:
+        role = "superadmin"
+        superadmin_data = {
+            "id": superadmin_profile.id,
+            "email": authenticated_user.email,
+        }
+        admin_data = None
+        member_data = None
+
+    elif admin_profile is not None:
         role = "admin"
 
         admin_data = {
@@ -150,6 +173,7 @@ def login_member(request):
         }
 
         member_data = None
+        superadmin_data = None
 
     elif member_profile is not None:
         role = "member"
@@ -163,10 +187,11 @@ def login_member(request):
         }
 
         admin_data = None
+        superadmin_data = None
 
     else:
         return Response(
-            {"error": "Esta conta não possui um perfil de membro ou administrador."},
+            {"error": "Esta conta não possui um perfil de membro, administrador ou SuperADM."},
             status=status.HTTP_403_FORBIDDEN,
         )
 
@@ -179,6 +204,7 @@ def login_member(request):
             "role": role,
             "member": member_data,
             "admin": admin_data,
+            "superadmin": superadmin_data,
         },
         status=status.HTTP_200_OK,
     )
@@ -187,6 +213,16 @@ def login_member(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def verify_session(request):
+    superadmin_profile = SuperAdminProfile.objects.filter(
+        user=request.user
+    ).first()
+
+    if superadmin_profile is not None:
+        return Response(
+            {"role": "superadmin"},
+            status=status.HTTP_200_OK,
+        )
+
     admin_profile = AdminProfile.objects.filter(
         user=request.user
     ).first()
@@ -377,20 +413,10 @@ def change_password(request):
 @api_view(["GET", "POST", "PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
 def manage_categories(request):
-    admin_profile = (
-        AdminProfile.objects
-        .select_related("tlc")
-        .filter(user=request.user)
-        .first()
-    )
+    tlc, error = get_tlc_for_admin_request(request)
 
-    if admin_profile is None:
-        return Response(
-            {"error": "Acesso permitido somente para administradores."},
-            status=status.HTTP_403_FORBIDDEN,
-        )
-
-    tlc = admin_profile.tlc
+    if error is not None:
+        return error
 
     # LISTAR CATEGORIAS
     if request.method == "GET":
@@ -521,23 +547,15 @@ def manage_categories(request):
 @permission_classes([IsAuthenticated])
 @parser_classes([MultiPartParser, FormParser])
 def manage_materials(request, material_id=None):
-    # Identifica o administrador e o TLC ao qual ele pertence.
-    admin_profile = (
-        AdminProfile.objects
-        .select_related("tlc")
-        .filter(user=request.user)
-        .first()
-    )
+        # Identifica o TLC que será gerenciado.
+    tlc, error = get_tlc_for_admin_request(request)
 
-    if admin_profile is None:
-        return Response(
-            {"error": "Acesso permitido somente para administradores."},
-            status=status.HTTP_403_FORBIDDEN,
-        )
+    if error is not None:
+        return error
 
     # Busca somente conteúdos pertencentes ao TLC do administrador.
     materials = Material.objects.filter(
-        category__tlc=admin_profile.tlc
+      category__tlc=tlc
     ).select_related("category")
 
     # GET: lista os conteúdos ou consulta um conteúdo específico.
@@ -557,7 +575,7 @@ def manage_materials(request, material_id=None):
 
         category = serializer.validated_data["category"]
 
-        if category.tlc_id != admin_profile.tlc_id:
+        if category.tlc_id != tlc.id:
             return Response(
                 {"error": "A categoria selecionada não pertence ao seu TLC."},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -596,7 +614,7 @@ def manage_materials(request, material_id=None):
 
     category = serializer.validated_data.get("category")
 
-    if category is not None and category.tlc_id != admin_profile.tlc_id:
+    if category is not None and category.tlc_id != tlc.id:
         return Response(
             {"error": "A categoria selecionada não pertence ao seu TLC."},
             status=status.HTTP_400_BAD_REQUEST,
@@ -703,3 +721,395 @@ def stream_material_video(request, material_id):
         )
 
     return response
+
+def is_superadmin(user):
+    return SuperAdminProfile.objects.filter(user=user).exists()
+
+def get_tlc_for_admin_request(request):
+    """
+    Identifica qual TLC será gerenciado pela requisição.
+
+    ADM: acessa somente o próprio TLC.
+    SuperADM: pode informar o TLC pelo parâmetro tlc_id.
+    """
+
+    admin_profile = (
+        AdminProfile.objects
+        .select_related("tlc")
+        .filter(user=request.user)
+        .first()
+    )
+
+    requested_tlc_id = request.query_params.get("tlc_id")
+
+    # ADM comum: permanece limitado à própria Igreja.
+    if admin_profile is not None:
+        if (
+            requested_tlc_id is not None
+            and str(admin_profile.tlc_id) != str(requested_tlc_id)
+        ):
+            return None, Response(
+                {"error": "Você não tem permissão para acessar esta Igreja."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        return admin_profile.tlc, None
+
+    # SuperADM: precisa informar qual Igreja deseja gerenciar.
+    if is_superadmin(request.user):
+        if not requested_tlc_id:
+            return None, Response(
+                {"error": "Informe o ID da Igreja que deseja gerenciar."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            requested_tlc_id = int(requested_tlc_id)
+        except (TypeError, ValueError):
+            return None, Response(
+                {"error": "O ID da Igreja informado é inválido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        tlc = TLCUnit.objects.filter(pk=requested_tlc_id).first()
+
+        if tlc is None:
+            return None, Response(
+                {"error": "Igreja não encontrada."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        return tlc, None
+
+    # Qualquer outro usuário não possui acesso administrativo.
+    return None, Response(
+        {"error": "Acesso permitido somente para administradores."},
+        status=status.HTTP_403_FORBIDDEN,
+    )
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def manage_regionais(request):
+    if not is_superadmin(request.user):
+        return Response(
+            {"error": "Apenas o SuperADM pode gerenciar a hierarquia."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if request.method == "GET":
+        regionais = Regional.objects.all()
+        serializer = RegionalSerializer(regionais, many=True)
+        return Response(serializer.data)
+
+    serializer = RegionalSerializer(data=request.data)
+
+    if serializer.is_valid():
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([IsAuthenticated])
+def manage_regional_detail(request, regional_id):
+    if not is_superadmin(request.user):
+        return Response(
+            {"error": "Apenas o SuperADM pode gerenciar a hierarquia."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    regional = get_object_or_404(Regional, id=regional_id)
+
+    if request.method == "PATCH":
+        serializer = RegionalSerializer(
+            regional,
+            data=request.data,
+            partial=True,
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        regional.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    except ProtectedError:
+        return Response(
+            {"error": "Não é possível excluir esta regional porque ela possui sub-regiões vinculadas."},
+            status=status.HTTP_409_CONFLICT,
+        )
+
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def manage_subregioes(request):
+    if not is_superadmin(request.user):
+        return Response(
+            {"error": "Apenas o SuperADM pode gerenciar a hierarquia."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if request.method == "GET":
+        subregioes = Subregion.objects.select_related("regional").all()
+        serializer = SubregionSerializer(subregioes, many=True)
+        return Response(serializer.data)
+
+    serializer = SubregionSerializer(data=request.data)
+
+    if serializer.is_valid():
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([IsAuthenticated])
+def manage_subregiao_detail(request, subregiao_id):
+    if not is_superadmin(request.user):
+        return Response(
+            {"error": "Apenas o SuperADM pode gerenciar a hierarquia."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    subregiao = get_object_or_404(Subregion, id=subregiao_id)
+
+    if request.method == "PATCH":
+        serializer = SubregionSerializer(
+            subregiao,
+            data=request.data,
+            partial=True,
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        subregiao.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    except ProtectedError:
+        return Response(
+            {"error": "Não é possível excluir esta sub-região porque ela possui dioceses vinculadas."},
+            status=status.HTTP_409_CONFLICT,
+        )
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def manage_dioceses(request):
+    if not is_superadmin(request.user):
+        return Response(
+            {"error": "Apenas o SuperADM pode gerenciar a hierarquia."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if request.method == "GET":
+        dioceses = Diocese.objects.select_related("subregion").all()
+        serializer = DioceseSerializer(dioceses, many=True)
+        return Response(serializer.data)
+
+    serializer = DioceseSerializer(data=request.data)
+
+    if serializer.is_valid():
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([IsAuthenticated])
+def manage_diocese_detail(request, diocese_id):
+    if not is_superadmin(request.user):
+        return Response(
+            {"error": "Apenas o SuperADM pode gerenciar a hierarquia."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    diocese = get_object_or_404(Diocese, id=diocese_id)
+
+    if request.method == "PATCH":
+        serializer = DioceseSerializer(
+            diocese,
+            data=request.data,
+            partial=True,
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        diocese.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    except ProtectedError:
+        return Response(
+            {"error": "Não é possível excluir esta diocese porque ela possui TLCs vinculados."},
+            status=status.HTTP_409_CONFLICT,
+        )
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def manage_igrejas(request):
+    if not is_superadmin(request.user):
+        return Response(
+            {"error": "Apenas o SuperADM pode gerenciar igrejas."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if request.method == "GET":
+        igrejas = TLCUnit.objects.select_related(
+            "diocese__subregion__regional",
+            "administrator__user",
+        ).all()
+
+        serializer = TLCUnitManagementSerializer(
+            igrejas,
+            many=True,
+        )
+
+        return Response(serializer.data)
+
+    serializer = TLCUnitManagementSerializer(data=request.data)
+
+    if not serializer.is_valid():
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    dados = serializer.validated_data
+
+    senha = dados.get("admin_password", "")
+
+    if not senha:
+        return Response(
+            {"admin_password": "A senha inicial do ADM é obrigatória."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    email = dados["admin_email"]
+
+    User = get_user_model()
+
+    if User.objects.filter(username__iexact=email).exists():
+        return Response(
+            {"admin_email": "Já existe uma conta com esse nome de usuário."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    try:
+        with transaction.atomic():
+            igreja = TLCUnit.objects.create(
+                name=dados["name"],
+                diocese=dados["diocese"],
+            )
+
+            usuario = User.objects.create_user(
+                username=email,
+                email=email,
+                password=senha,
+            )
+
+            AdminProfile.objects.create(
+                user=usuario,
+                tlc=igreja,
+            )
+
+        resposta = TLCUnitManagementSerializer(igreja)
+
+        return Response(
+            resposta.data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    except Exception as error:
+        return Response(
+            {"error": f"Não foi possível cadastrar a Igreja: {str(error)}"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+@api_view(["PATCH"])
+@permission_classes([IsAuthenticated])
+def manage_igreja_detail(request, igreja_id):
+    if not is_superadmin(request.user):
+        return Response(
+            {"error": "Apenas o SuperADM pode gerenciar igrejas."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    igreja = get_object_or_404(
+        TLCUnit.objects.select_related(
+            "diocese__subregion__regional",
+            "administrator__user",
+        ),
+        id=igreja_id,
+    )
+
+    serializer = TLCUnitManagementSerializer(
+        igreja,
+        data=request.data,
+        partial=True,
+    )
+
+    if not serializer.is_valid():
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    dados = serializer.validated_data
+
+    try:
+        with transaction.atomic():
+            if "name" in dados:
+                igreja.name = dados["name"]
+
+            if "diocese" in dados:
+                igreja.diocese = dados["diocese"]
+
+            igreja.save()
+
+            admin = igreja.administrator
+            usuario = admin.user
+
+            if "admin_email" in dados:
+                email = dados["admin_email"]
+                usuario.email = email
+                usuario.username = email
+
+            senha = dados.get("admin_password", "")
+
+            if senha:
+                usuario.set_password(senha)
+
+            if "admin_email" in dados or senha:
+                usuario.save()
+
+        resposta = TLCUnitManagementSerializer(igreja)
+
+        return Response(resposta.data)
+
+    except AdminProfile.DoesNotExist:
+        return Response(
+            {"error": "Esta Igreja ainda não possui um administrador vinculado."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    except Exception as error:
+        return Response(
+            {"error": f"Não foi possível atualizar a Igreja: {str(error)}"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
