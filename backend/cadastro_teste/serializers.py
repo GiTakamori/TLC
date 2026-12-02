@@ -19,8 +19,8 @@ class MemberRegistrationSerializer(serializers.Serializer):
     tlc_id = serializers.PrimaryKeyRelatedField(
         queryset=TLCUnit.objects.all(),
         source="tlc",
-        required=False,
-        allow_null=True,
+        required=True,
+        allow_null=False,
     )
 
     def validate_email(self, value):

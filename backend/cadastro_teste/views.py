@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404
 from django.http import StreamingHttpResponse, HttpResponse
 import mimetypes
 import re
+from django.core import signing
 
 from rest_framework import status
 from rest_framework.decorators import (
@@ -13,7 +14,7 @@ from rest_framework.decorators import (
     permission_classes,
     parser_classes,
 )
-from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.parsers import JSONParser, MultiPartParser, FormParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
@@ -28,6 +29,10 @@ from .models import (
     Regional,
     Subregion,
     Diocese,
+    ForumPost,
+    ForumLike,
+    ForumComment,
+    CommentLike,
 )
 
 from .serializers import (
@@ -179,11 +184,16 @@ def login_member(request):
         role = "member"
 
         member_data = {
-            "id": member_profile.id,
-            "full_name": member_profile.full_name,
-            "email": authenticated_user.email,
-            "phone": member_profile.phone,
-            "tlc_id": member_profile.tlc_id,
+             "id": member_profile.id,
+             "full_name": member_profile.full_name,
+             "email": authenticated_user.email,
+             "phone": member_profile.phone,
+             "tlc_id": member_profile.tlc_id,
+             "profile_image": (
+                 request.build_absolute_uri(member_profile.profile_image.url)
+                 if member_profile.profile_image
+                 else None
+            ),
         }
 
         admin_data = None
@@ -208,6 +218,7 @@ def login_member(request):
         },
         status=status.HTTP_200_OK,
     )
+
 
 
 @api_view(["GET"])
@@ -239,7 +250,20 @@ def verify_session(request):
 
     if member_profile is not None:
         return Response(
-            {"role": "member"},
+            {
+                "role": "member",
+                "member": {
+                    "id": member_profile.id,
+                    "full_name": member_profile.full_name,
+                    "email": request.user.email,
+                    "phone": member_profile.phone,
+                    "profile_image": (
+                        request.build_absolute_uri(member_profile.profile_image.url)
+                        if member_profile.profile_image
+                        else None
+                    ),
+                },
+            },
             status=status.HTTP_200_OK,
         )
 
@@ -247,6 +271,7 @@ def verify_session(request):
         {"error": "Perfil não encontrado."},
         status=status.HTTP_403_FORBIDDEN,
     )
+
 
 
 @api_view(["POST"])
@@ -261,8 +286,9 @@ def logout_member(request):
     )
 
 
-@api_view(["GET", "PATCH"])
+@api_view(["GET", "PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser, JSONParser])
 def member_profile(request):
     profile = get_object_or_404(
         MemberProfile.objects.select_related("user"),
@@ -270,8 +296,19 @@ def member_profile(request):
     )
     user = request.user
 
+    if request.method == "DELETE":
+        if profile.profile_image:
+            profile.profile_image.delete(save=True)
+
+        return Response(
+            {"message": "Foto de perfil removida com sucesso."},
+            status=status.HTTP_200_OK,
+        )
+
     if request.method == "PATCH":
         data = request.data
+        if "profile_image" in request.FILES:
+            profile.profile_image = request.FILES["profile_image"]
 
         if "full_name" in data:
             full_name = data["full_name"]
@@ -361,9 +398,71 @@ def member_profile(request):
             "email": user.email,
             "phone": profile.phone,
             "tlc_id": profile.tlc_id,
+            "profile_image": (
+                request.build_absolute_uri(profile.profile_image.url)
+                if profile.profile_image
+                else None
+            ),
         },
         status=status.HTTP_200_OK,
     )
+
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def list_church_members(request):
+    if is_superadmin(request.user):
+        tlc_id = request.query_params.get("tlc_id")
+
+        if not tlc_id:
+            return Response(
+                {"error": "Informe a Igreja que deseja consultar."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        tlc = TLCUnit.objects.filter(pk=tlc_id).first()
+
+        if tlc is None:
+            return Response(
+                {"error": "Igreja não encontrada."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+    else:
+        admin_profile = getattr(request.user, "admin_profile", None)
+
+        if admin_profile is None:
+            return Response(
+                {"error": "Apenas administradores de Igreja ou o SuperADM podem acessar esta lista."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        tlc = admin_profile.tlc
+
+    members = (
+        MemberProfile.objects
+        .filter(tlc=tlc)
+        .select_related("user")
+        .order_by("full_name")
+    )
+
+    data = [
+        {
+            "id": member.id,
+            "full_name": member.full_name,
+            "email": member.user.email,
+            "phone": member.phone or "",
+            "profile_image": (request.build_absolute_uri(member.profile_image.url)
+            if member.profile_image
+            else None ),
+        }
+        for member in members
+    ]
+
+    return Response(data, status=status.HTTP_200_OK)
+
+
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
@@ -542,6 +641,110 @@ def manage_categories(request):
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def list_recent_member_materials(request):
+    member_profile = (
+        MemberProfile.objects
+        .select_related("tlc")
+        .filter(user=request.user)
+        .first()
+    )
+
+    if member_profile is None or member_profile.tlc is None:
+        return Response(
+            {"error": "Não foi possível identificar a Igreja deste membro."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    materials = (
+        Material.objects
+        .filter(
+            category__tlc=member_profile.tlc,
+            is_published=True,
+        )
+        .select_related("category")
+        .order_by("-created_at")[:10]
+    )
+
+    serializer = MaterialSerializer(materials, many=True)
+
+    return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def list_member_categories(request):
+    member_profile = (
+        MemberProfile.objects
+        .select_related("tlc")
+        .filter(user=request.user)
+        .first()
+    )
+
+    if member_profile is None or member_profile.tlc is None:
+        return Response(
+            {"error": "Não foi possível identificar a Igreja deste membro."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    categories = (
+        Category.objects
+        .filter(tlc=member_profile.tlc)
+        .order_by("name")
+    )
+
+    serializer = CategorySerializer(categories, many=True)
+
+    return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def list_member_materials(request):
+    member_profile = (
+        MemberProfile.objects
+        .select_related("tlc")
+        .filter(user=request.user)
+        .first()
+    )
+
+    if member_profile is None or member_profile.tlc is None:
+        return Response(
+            {"error": "Não foi possível identificar a Igreja deste membro."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    materials = (
+        Material.objects
+        .filter(
+            category__tlc=member_profile.tlc,
+            is_published=True,
+        )
+        .select_related("category")
+    )
+
+    category_id = request.query_params.get("category")
+    kind = request.query_params.get("kind")
+
+    if category_id:
+        materials = materials.filter(category_id=category_id)
+
+    if kind:
+        if kind not in ["curso", "material"]:
+            return Response(
+                {"error": "Tipo de conteúdo inválido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        materials = materials.filter(kind=kind)
+
+    materials = materials.order_by("-created_at")
+
+    serializer = MaterialSerializer(materials, many=True)
+
+    return Response(serializer.data, status=status.HTTP_200_OK)
+
 
 @api_view(["GET", "POST", "PUT", "PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
@@ -627,8 +830,86 @@ def manage_materials(request, material_id=None):
         status=status.HTTP_200_OK,
     )
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def authorize_material_video(request, material_id):
+    material = get_object_or_404(
+        Material.objects.select_related("category__tlc"),
+        pk=material_id,
+        material_type="video",
+    )
+
+    user = request.user
+
+    # SuperADM: pode acessar qualquer TLC.
+    if is_superadmin(user):
+        pass
+
+    # ADM: pode acessar todos os vídeos do próprio TLC.
+    else:
+        admin_profile = (
+            AdminProfile.objects
+            .filter(user=user)
+            .first()
+        )
+
+        if admin_profile is not None:
+            if material.category.tlc_id != admin_profile.tlc_id:
+                return Response(
+                    {"error": "Você não tem acesso a este vídeo."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+        # Membro: pode acessar somente vídeos publicados do próprio TLC.
+        else:
+            member_profile = (
+                MemberProfile.objects
+                .filter(user=user)
+                .first()
+            )
+
+            if (
+                member_profile is None
+                or member_profile.tlc_id is None
+                or material.category.tlc_id != member_profile.tlc_id
+                or not material.is_published
+            ):
+                return Response(
+                    {"error": "Você não tem acesso a este vídeo."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+    token = signing.dumps(
+        {"material_id": material.id},
+        salt="material-video",
+    )
+
+    return Response(
+        {"video_token": token},
+        status=status.HTTP_200_OK,
+    )
+
 
 def stream_material_video(request, material_id):
+    # Verifica a autorização temporária.
+    video_token = request.GET.get("token")
+
+    if not video_token:
+        return HttpResponse(status=403)
+
+    try:
+        token_data = signing.loads(
+            video_token,
+            salt="material-video",
+            max_age=60 * 60 * 4,
+        )
+    except signing.BadSignature:
+        return HttpResponse(status=403)
+
+    if token_data.get("material_id") != material_id:
+        return HttpResponse(status=403)
+
+    # Localiza o vídeo autorizado.
     material = get_object_or_404(
         Material,
         pk=material_id,
@@ -650,7 +931,10 @@ def stream_material_video(request, material_id):
     end = file_size - 1
 
     if range_header:
-        match = re.match(r"bytes=(\d*)-(\d*)", range_header)
+        match = re.fullmatch(
+            r"bytes=(\d*)-(\d*)",
+            range_header.strip(),
+        )
 
         if not match:
             file_handle.close()
@@ -660,13 +944,19 @@ def stream_material_video(request, material_id):
 
         range_start, range_end = match.groups()
 
+        if not range_start and not range_end:
+            file_handle.close()
+            response = HttpResponse(status=416)
+            response["Content-Range"] = f"bytes */{file_size}"
+            return response
+
         if range_start:
             start = int(range_start)
 
             if range_end:
                 end = int(range_end)
 
-        elif range_start:
+        else:
             suffix_length = int(range_end)
 
             if suffix_length <= 0:
@@ -722,8 +1012,29 @@ def stream_material_video(request, material_id):
 
     return response
 
+
+    
+
 def is_superadmin(user):
     return SuperAdminProfile.objects.filter(user=user).exists()
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def superadmin_dashboard_stats(request):
+    if not is_superadmin(request.user):
+        return Response(
+            {"error": "Apenas o SuperADM pode acessar estas estatísticas."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    return Response(
+        {
+            "members_count": MemberProfile.objects.count(),
+        },
+        status=status.HTTP_200_OK,
+    )
+
 
 def get_tlc_for_admin_request(request):
     """
@@ -959,6 +1270,24 @@ def manage_diocese_detail(request, diocese_id):
             status=status.HTTP_409_CONFLICT,
         )
 
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def list_public_igrejas(request):
+    igrejas = TLCUnit.objects.select_related(
+        "diocese"
+    ).order_by("name", "diocese__name")
+
+    data = [
+        {
+            "id": igreja.id,
+            "name": igreja.name,
+            "diocese": igreja.diocese.name,
+        }
+        for igreja in igrejas
+    ]
+
+    return Response(data, status=status.HTTP_200_OK)
+
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def manage_igrejas(request):
@@ -1113,3 +1442,333 @@ def manage_igreja_detail(request, igreja_id):
             {"error": f"Não foi possível atualizar a Igreja: {str(error)}"},
             status=status.HTTP_400_BAD_REQUEST,
         )
+    
+def get_tlc_for_forum_request(request):
+    # ADM e SuperADM utilizam a identificação administrativa.
+    if (
+        is_superadmin(request.user)
+        or AdminProfile.objects.filter(user=request.user).exists()
+    ):
+        return get_tlc_for_admin_request(request)
+
+    # Membro utiliza a Igreja vinculada ao próprio perfil.
+    member_profile = (
+        MemberProfile.objects
+        .select_related("tlc")
+        .filter(user=request.user)
+        .first()
+    )
+
+    if member_profile is None or member_profile.tlc is None:
+        return None, Response(
+            {"error": "Não foi possível identificar a Igreja deste usuário."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    return member_profile.tlc, None    
+def serialize_forum_post(post, request):
+    author = post.author
+
+    member_profile = MemberProfile.objects.filter(
+        user=author
+    ).first()
+
+    if member_profile:
+        author_name = member_profile.full_name
+        author_image = (
+            request.build_absolute_uri(member_profile.profile_image.url)
+            if member_profile.profile_image
+            else None
+        )
+    elif is_superadmin(author):
+        author_name = author.first_name or "SuperADM"
+        author_image = None
+    else:
+        author_name = author.first_name or "Administrador"
+        author_image = None
+
+    return {
+        "id": post.id,
+        "title": post.title,
+        "content": post.content,
+        "category": post.category,
+        "author": {
+            "id": author.id,
+            "name": author_name,
+            "profile_image": author_image,
+        },
+        "tlc_id": post.tlc_id,
+        "created_at": post.created_at,
+        "updated_at": post.updated_at,
+        "likes_count": post.likes.count(),
+        "liked_by_user": post.likes.filter(
+            user=request.user
+        ).exists(),
+        "comments_count": post.comments.count(),
+    }
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def manage_forum_posts(request):
+    tlc, error = get_tlc_for_forum_request(request)
+
+    if error is not None:
+        return error
+
+    # GET: listar publicações da Igreja.
+    if request.method == "GET":
+        posts = (
+            ForumPost.objects
+            .filter(tlc=tlc)
+            .select_related("author")
+            .order_by("-created_at")
+        )
+
+        data = [
+            serialize_forum_post(post, request)
+            for post in posts
+        ]
+
+        return Response(data, status=status.HTTP_200_OK)
+
+    # POST: criar uma publicação.
+    title = request.data.get("title", "")
+    content = request.data.get("content", "")
+    category = request.data.get("category", "")
+
+    if not isinstance(title, str) or not title.strip():
+        return Response(
+            {"error": "O título é obrigatório."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if not isinstance(content, str) or not content.strip():
+        return Response(
+            {"error": "O conteúdo da publicação é obrigatório."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    valid_categories = [
+        choice[0] for choice in ForumPost.CATEGORIES
+    ]
+
+    if category not in valid_categories:
+        return Response(
+            {"error": "A categoria informada é inválida."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    post = ForumPost.objects.create(
+        author=request.user,
+        tlc=tlc,
+        title=title.strip(),
+        content=content.strip(),
+        category=category,
+    )
+
+    return Response(
+        serialize_forum_post(post, request),
+        status=status.HTTP_201_CREATED,
+    )
+
+
+def serialize_forum_comment(comment, request, children_by_parent):
+    author = comment.author
+
+    member_profile = MemberProfile.objects.filter(
+        user=author
+    ).first()
+
+    if member_profile:
+        author_name = member_profile.full_name
+        author_image = (
+            request.build_absolute_uri(member_profile.profile_image.url)
+            if member_profile.profile_image
+            else None
+        )
+    elif is_superadmin(author):
+        author_name = author.first_name or "SuperADM"
+        author_image = None
+    else:
+        author_name = author.first_name or "Administrador"
+        author_image = None
+
+    return {
+        "id": comment.id,
+        "content": comment.content,
+        "parent_id": comment.parent_id,
+        "author": {
+            "id": author.id,
+            "name": author_name,
+            "profile_image": author_image,
+        },
+        "created_at": comment.created_at,
+        "updated_at": comment.updated_at,
+        "likes_count": comment.likes.count(),
+        "liked_by_user": comment.likes.filter(
+            user=request.user
+        ).exists(),
+        "replies": [
+            serialize_forum_comment(reply, request, children_by_parent)
+            for reply in children_by_parent.get(comment.id, [])
+        ],
+    }
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def manage_forum_comments(request, post_id):
+    tlc, error = get_tlc_for_forum_request(request)
+
+    if error is not None:
+        return error
+
+    post = get_object_or_404(
+        ForumPost,
+        pk=post_id,
+        tlc=tlc,
+    )
+
+    # GET: listar comentários e respostas.
+    if request.method == "GET":
+        comments = list(
+            ForumComment.objects
+            .filter(post=post)
+            .select_related("author", "parent")
+            .order_by("created_at")
+        )
+
+        children_by_parent = {}
+
+        for comment in comments:
+            if comment.parent_id is not None:
+                children_by_parent.setdefault(
+                    comment.parent_id, []
+                ).append(comment)
+
+        top_level_comments = [
+            comment for comment in comments
+            if comment.parent_id is None
+        ]
+
+        data = [
+            serialize_forum_comment(
+                comment,
+                request,
+                children_by_parent,
+            )
+            for comment in top_level_comments
+        ]
+
+        return Response(data, status=status.HTTP_200_OK)
+
+    # POST: criar comentário ou resposta.
+    content = request.data.get("content", "")
+    parent_id = request.data.get("parent_id")
+
+    if not isinstance(content, str) or not content.strip():
+        return Response(
+            {"error": "O comentário não pode ficar vazio."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    parent = None
+
+    if parent_id:
+        parent = ForumComment.objects.filter(
+            pk=parent_id,
+            post=post,
+        ).first()
+
+        if parent is None:
+            return Response(
+                {"error": "O comentário respondido não foi encontrado nesta publicação."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+    comment = ForumComment.objects.create(
+        post=post,
+        author=request.user,
+        parent=parent,
+        content=content.strip(),
+    )
+
+    return Response(
+        serialize_forum_comment(comment, request, {}),
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def toggle_forum_post_like(request, post_id):
+    tlc, error = get_tlc_for_forum_request(request)
+
+    if error is not None:
+        return error
+
+    post = get_object_or_404(
+        ForumPost,
+        pk=post_id,
+        tlc=tlc,
+    )
+
+    like = ForumLike.objects.filter(
+        user=request.user,
+        post=post,
+    ).first()
+
+    if like:
+        like.delete()
+        liked = False
+    else:
+        ForumLike.objects.create(
+            user=request.user,
+            post=post,
+        )
+        liked = True
+
+    return Response(
+        {
+            "liked": liked,
+            "likes_count": post.likes.count(),
+        },
+        status=status.HTTP_200_OK,
+    )
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def toggle_forum_comment_like(request, comment_id):
+    tlc, error = get_tlc_for_forum_request(request)
+
+    if error is not None:
+        return error
+
+    comment = get_object_or_404(
+        ForumComment.objects.select_related("post"),
+        pk=comment_id,
+        post__tlc=tlc,
+    )
+
+    like = CommentLike.objects.filter(
+        user=request.user,
+        comment=comment,
+    ).first()
+
+    if like:
+        like.delete()
+        liked = False
+    else:
+        CommentLike.objects.create(
+            user=request.user,
+            comment=comment,
+        )
+        liked = True
+
+    return Response(
+        {
+            "liked": liked,
+            "likes_count": comment.likes.count(),
+        },
+        status=status.HTTP_200_OK,
+    )

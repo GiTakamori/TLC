@@ -117,6 +117,12 @@ class MemberProfile(models.Model):
         blank=True,
         verbose_name="Celular",
     )
+    profile_image = models.ImageField(
+    upload_to="profile_images/",
+    null=True,
+    blank=True,
+    verbose_name="Foto de perfil",
+    )
     tlc = models.ForeignKey(
         TLCUnit,
         on_delete=models.PROTECT,
@@ -282,3 +288,128 @@ class SuperAdminProfile(models.Model):
     class Meta:
         verbose_name = "Superadministrador"
         verbose_name_plural = "Superadministradores"
+
+
+class ForumPost(models.Model):
+    CATEGORIES = [
+        ("duvidas", "Dúvidas"),
+        ("compartilhamentos", "Compartilhamentos"),
+        ("discussoes", "Discussões"),
+    ]
+
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="forum_posts",
+        verbose_name="Autor",
+    )
+    tlc = models.ForeignKey(
+        TLCUnit,
+        on_delete=models.PROTECT,
+        related_name="forum_posts",
+        verbose_name="Igreja",
+    )
+    title = models.CharField(
+        max_length=200,
+        verbose_name="Título",
+    )
+    content = models.TextField(
+        verbose_name="Conteúdo",
+    )
+    category = models.CharField(
+        max_length=30,
+        choices=CATEGORIES,
+        verbose_name="Categoria",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.title
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Publicação do fórum"
+        verbose_name_plural = "Publicações do fórum"
+
+
+class ForumLike(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="forum_likes",
+    )
+    post = models.ForeignKey(
+        ForumPost,
+        on_delete=models.CASCADE,
+        related_name="likes",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "post"],
+                name="unique_forum_like_per_user",
+            )
+        ]
+        verbose_name = "Curtida de publicação"
+        verbose_name_plural = "Curtidas de publicações"
+
+
+class ForumComment(models.Model):
+    post = models.ForeignKey(
+        ForumPost,
+        on_delete=models.CASCADE,
+        related_name="comments",
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="forum_comments",
+    )
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="replies",
+        verbose_name="Comentário respondido",
+    )
+    content = models.TextField(
+        verbose_name="Comentário",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Comentário de {self.author.username}"
+
+    class Meta:
+        ordering = ["created_at"]
+        verbose_name = "Comentário do fórum"
+        verbose_name_plural = "Comentários do fórum"
+
+
+class CommentLike(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="comment_likes",
+    )
+    comment = models.ForeignKey(
+        ForumComment,
+        on_delete=models.CASCADE,
+        related_name="likes",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "comment"],
+                name="unique_comment_like_per_user",
+            )
+        ]
+        verbose_name = "Curtida de comentário"
+        verbose_name_plural = "Curtidas de comentários"

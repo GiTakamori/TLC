@@ -1,7 +1,1525 @@
-*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#10243e;background:#f4f8fc}button,input,textarea{font:inherit}button{cursor:pointer;border:0;background:none;color:inherit}.app{min-height:100vh}.topbar{height:72px;background:#fff;border-bottom:1px solid #e5edf5;display:flex;align-items:center;padding:0 4%;gap:38px;position:sticky;top:0;z-index:5}.logo-button{font-size:22px;font-weight:800;display:flex;align-items:center;gap:5px}.logo-plus{font-size:23px;color:#173f6c}.logo-button small{font-size:10px;color:#7890aa;font-weight:700;margin-left:5px}.topbar nav{display:flex;gap:28px;height:100%;align-items:center}.topbar nav button{height:100%;font-size:13px;color:#536981;position:relative}.topbar nav button.active{color:#082f60;font-weight:700}.topbar nav button.active:after{content:"";position:absolute;bottom:0;left:0;right:0;height:2px;background:#0b4c91}.top-actions{margin-left:auto;display:flex;align-items:center;gap:18px;color:#173a60}.avatar,.topic-avatar{display:grid;place-items:center;background:#17629a;color:white;border-radius:50%;font-weight:700}.avatar{width:34px;height:34px;font-size:11px}.logout-mini{color:#6b8197}.mobile-menu{display:none}.container{max-width:1180px;margin:0 auto;padding:30px 24px}.hero{min-height:270px;border-radius:9px;padding:42px 40px;display:flex;align-items:center;color:white;overflow:hidden;position:relative;background:linear-gradient(115deg,#0a315a,#1d4e7d 48%,#b89470)}.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,27,52,.72),rgba(3,27,52,.08));pointer-events:none}.hero>div:first-child{position:relative;z-index:1}.hero h1{font-size:29px;line-height:1.18;margin:0 0 12px;font-weight:500}.hero h1 strong{font-weight:800}.hero p{line-height:1.5;color:#edf5fb;font-size:14px}.hero-art{position:absolute;right:13%;bottom:-20px;font-size:170px;opacity:.13}.white-button,.primary,.secondary{border-radius:7px;padding:12px 17px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700}.white-button{background:#fff;color:#0b3c70;margin-top:10px}.primary{background:#07509a;color:#fff}.primary.full,.secondary.full{width:100%}.secondary{border:1px solid #c9d9e8;color:#124c85;background:#fff}.search-box{margin:18px 0 24px;background:#fff;border:1px solid #dce6ef;border-radius:8px;height:45px;display:flex;align-items:center;padding:0 13px;gap:10px;color:#4b6783}.search-box input{border:0;outline:0;flex:1;color:#123}.section-title,.forum-head,.page-heading,.panel-title,.church-welcome{display:flex;align-items:center;justify-content:space-between}.section-title h2,.page-heading h1,.forum-head h1{font-size:20px;margin:0}.section-title button{display:flex;align-items:center;color:#0c5597;font-size:13px}.feature-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:14px}.feature-card{height:150px;border-radius:7px;color:#fff;padding:20px 16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left}.feature-card.blue{background:#1160a4}.feature-card.green{background:#15967f}.feature-card.purple{background:#7065ad}.feature-card.orange{background:#e6974b}.feature-card.gray{background:#7d91a6}.feature-card strong{font-size:13px}.feature-card span{font-size:11px;display:flex;gap:4px;align-items:center}.page-layout{display:grid;grid-template-columns:185px 1fr;gap:28px}.sidebar{border-right:1px solid #e1e9f1;padding-right:20px;min-height:600px}.sidebar h4{margin:5px 0 15px}.sidebar button{display:block;width:100%;text-align:left;padding:11px 10px;border-radius:6px;font-size:13px;margin:3px 0}.sidebar button.active{background:#dceaf8;color:#0c4e8e;font-weight:700}.content-area{min-width:0}.page-heading{margin-bottom:20px}.page-heading p,.forum-head p,.church-welcome p{font-size:13px;color:#667c92;margin:6px 0 0}.course-list{display:flex;flex-direction:column;gap:10px}.course-row{width:100%;display:flex;align-items:center;text-align:left;background:#fff;border:1px solid #e4ecf4;border-radius:9px;padding:8px;gap:14px;box-shadow:0 2px 8px rgba(30,65,100,.035)}.course-row img{width:74px;height:74px;object-fit:cover;border-radius:7px}.course-info{flex:1}.course-info h3{font-size:14px;margin:0 0 4px}.course-info p{font-size:12px;color:#61768c;margin:0 0 9px}.meta,.badges{display:flex;gap:14px;color:#627b94;font-size:11px}.meta span,.badges span{display:flex;align-items:center;gap:4px}.back-button{display:flex;gap:6px;align-items:center;color:#244d70;margin-bottom:14px;font-size:13px}.content-card{background:#fff;border:1px solid #e2ebf3;border-radius:9px;padding:18px;display:grid;grid-template-columns:330px 1fr;gap:25px}.content-cover{height:300px;border-radius:7px;overflow:hidden;position:relative;background:#0c3159}.content-cover img{width:100%;height:100%;object-fit:cover;opacity:.75}.cover-title{position:absolute;bottom:20px;left:20px;right:20px;color:white;font-size:20px;font-weight:800}.content-detail{padding:20px 10px}.content-detail h1{margin:0 0 10px}.content-detail p{color:#62778c;line-height:1.6}.content-detail .primary{margin-top:28px;width:250px}.subheading{font-size:16px;margin:25px 0 12px}.related{display:flex;flex-direction:column;gap:8px}.related button,.topic,.quick,.member{background:#fff;border:1px solid #e4ecf3;border-radius:8px;display:flex;align-items:center;padding:13px 15px;text-align:left;gap:12px}.related button>span,.topic>span:nth-child(2){display:flex;flex-direction:column;flex:1}.related small,.topic small,.member small{font-size:11px;color:#71859a;margin-top:4px}.related svg:first-child{color:#1163a3}.forum-head{margin-bottom:18px}.tabs{display:flex;gap:10px;margin-bottom:12px}.tabs button{border:1px solid #dce7f0;border-radius:18px;padding:7px 14px;font-size:11px;color:#61778d}.tabs button.active{background:#0b5aa4;color:#fff;border-color:#0b5aa4}.topic-list{display:flex;flex-direction:column;gap:7px}.topic-avatar{width:36px;height:36px;flex:0 0 36px;font-size:10px}.topic{width:100%}.topic b{font-size:12px}.profile-card{max-width:620px;margin:40px auto;background:#fff;border:1px solid #e0e9f2;border-radius:12px;padding:40px;text-align:center}.profile-avatar{width:76px;height:76px;background:#0b5595;color:#fff;border-radius:50%;display:grid;place-items:center;margin:auto;font-weight:800;font-size:22px}.profile-card h1{margin-bottom:4px}.profile-card p{color:#6d8296}.profile-actions{margin-top:25px;display:grid;gap:8px}.profile-actions button{padding:12px;border:1px solid #e1eaf2;border-radius:7px;display:flex;gap:8px;align-items:center}.login-page{min-height:100vh;display:grid;place-items:center;padding:30px;background:linear-gradient(135deg,#edf5fc,#f8fbfe)}.login-card{width:min(900px,100%);min-height:540px;background:#fff;border-radius:10px;overflow:hidden;display:grid;grid-template-columns:42% 58%;box-shadow:0 18px 55px rgba(21,58,91,.12)}.login-brand{background:linear-gradient(180deg,#082b50,#073865);color:#fff;padding:60px 48px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;overflow:hidden}.login-brand:after{content:"";position:absolute;bottom:-90px;left:-30px;width:130%;height:190px;border-radius:50%;border-top:2px solid rgba(255,255,255,.3);transform:rotate(-10deg)}.brand-mark{font-weight:800;display:flex;align-items:center;gap:5px}.brand-mark.large{font-size:47px;flex-direction:column;margin-top:35px}.brand-mark.large span{font-size:47px}.brand-caption{font-size:10px;letter-spacing:4px;margin-top:-5px}.brand-slogan{margin-top:auto;font-size:17px;line-height:1.5;font-weight:500}.login-form{padding:44px 48px;display:flex;flex-direction:column;justify-content:center}.login-heading .compact{display:none}.login-heading h1{font-size:25px;margin:0 0 7px}.login-heading p{font-size:13px;color:#61768b;margin:0 0 20px}.role-switch{display:grid;grid-template-columns:1fr 1fr;gap:7px;background:#f2f6fa;padding:4px;border-radius:8px;margin-bottom:16px}.role-switch button{display:flex;justify-content:center;align-items:center;gap:7px;padding:9px;border-radius:6px;font-size:12px;color:#61758a}.role-switch button.active{background:#fff;color:#07509a;box-shadow:0 2px 8px rgba(30,70,100,.08);font-weight:700}.login-form label{font-size:12px;font-weight:700;margin:7px 0}.input-wrap{height:42px;border:1px solid #d8e4ef;border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 11px;color:#58728c}.input-wrap input{border:0;outline:0;flex:1;font-size:12px}.icon-button{padding:0;color:#71869b}.link-button{color:#0a5596;font-size:11px;margin:10px 0}.or{display:flex;align-items:center;gap:10px;color:#93a4b5;font-size:11px;margin:12px 0}.or:before,.or:after{content:"";height:1px;background:#dfe8ef;flex:1}.demo-note{text-align:center;font-size:10px;color:#8a9aaa}.church-welcome{background:#fff;border:1px solid #e1eaf2;border-radius:10px;padding:26px;margin-bottom:16px}.eyebrow{font-size:10px;color:#0b5b9f;font-weight:800;letter-spacing:1.5px}.church-welcome h1{margin:5px 0 0;font-size:25px}.church-badge{display:flex;align-items:center;gap:8px;background:#e8f7ef;color:#21734a;padding:9px 13px;border-radius:20px;font-size:11px;font-weight:700}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.stat{background:#fff;border:1px solid #e1eaf2;border-radius:9px;padding:17px}.stat-icon{color:#0c5a9c;margin-bottom:14px}.stat span{display:block;color:#71859a;font-size:11px}.stat strong{font-size:25px}.two-cols{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}.panel{background:#fff;border:1px solid #e1eaf2;border-radius:9px;padding:20px}.panel h2{font-size:15px;margin:0 0 18px}.progress-row{margin:17px 0}.progress-row>div:first-child{display:flex;justify-content:space-between;font-size:11px;margin-bottom:7px}.progress-row b{color:#0a5597}.progress{height:7px;background:#e8eef4;border-radius:10px;overflow:hidden}.progress i{display:block;height:100%;background:#0c5c9f;border-radius:10px}.quick{width:100%;margin:6px 0}.quick svg:first-child{color:#0b5a9d}.quick svg:last-child{margin-left:auto}.panel-title{margin-bottom:14px}.panel-title h2{margin:0 0 3px}.panel-title p{font-size:11px;color:#72869a;margin:0}.members{display:flex;flex-direction:column}.member{border:0;border-bottom:1px solid #edf1f5;border-radius:0}.member>span:nth-child(2){display:flex;flex-direction:column;flex:1}.member>strong{font-size:12px;color:#0b5a9d}.modal-backdrop{position:fixed;inset:0;background:rgba(4,25,48,.45);display:grid;place-items:center;z-index:20;padding:20px}.modal{background:#fff;border-radius:12px;width:min(500px,100%);padding:20px}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.modal-head h2{margin:0;font-size:18px}.plain-input{width:100%;border:1px solid #d7e3ed;border-radius:7px;padding:11px;margin-bottom:10px;outline:0}.plain-input:focus{border-color:#0b5aa4}@media(max-width:850px){.topbar{padding:0 16px;gap:14px}.topbar nav{display:none}.mobile-menu{display:block}.container{padding:20px 14px}.feature-grid{grid-template-columns:repeat(2,1fr)}.feature-card:last-child{display:none}.page-layout{grid-template-columns:1fr}.sidebar{min-height:auto;border-right:0;padding:0;display:flex;overflow:auto;gap:5px}.sidebar h4{display:none}.sidebar button{white-space:nowrap;width:auto}.content-card{grid-template-columns:1fr}.content-cover{height:230px}.stats{grid-template-columns:repeat(2,1fr)}.two-cols{grid-template-columns:1fr}.login-card{grid-template-columns:1fr}.login-brand{display:none}.login-form{padding:34px 25px}.login-heading .compact{display:flex;font-size:24px;margin-bottom:30px}.church-welcome{align-items:flex-start;gap:12px;flex-direction:column}.course-row p{display:none}}@media(max-width:520px){.hero{padding:28px 22px;min-height:300px}.hero h1{font-size:25px}.feature-grid{grid-template-columns:repeat(2,1fr)}.feature-card{height:135px}.top-actions{gap:10px}.top-actions>svg{display:none}.course-row{padding:7px}.course-row img{width:62px;height:62px}.stats{grid-template-columns:1fr 1fr}.stat{padding:13px}.stat strong{font-size:21px}.forum-head{align-items:flex-start;gap:10px}.forum-head .primary{padding:9px}.tabs{overflow:auto}.tabs button{white-space:nowrap}.login-page{padding:0}.login-card{min-height:100vh;border-radius:0}.brand-caption{display:none}}
+* {
+  box-sizing: border-box
+}
 
-.church-title-wrap{display:flex;align-items:center;gap:14px}.church-logo-preview{width:54px;height:54px;border-radius:9px;object-fit:cover;border:1px solid #dce7ef}.church-section-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 18px}.church-section-head h2{font-size:20px;margin:0}.church-section-head p{font-size:13px;color:#667c92;margin:6px 0 0}.content-tools{display:grid;grid-template-columns:1fr 190px;gap:10px;margin-bottom:12px}.content-tools .search-box{margin:0}.content-tools select{height:45px;border:1px solid #dce6ef;border-radius:8px;background:#fff;padding:0 12px;color:#536981}.church-content-table{display:flex;flex-direction:column;gap:9px}.church-admin-card{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #e1eaf2;border-radius:9px;padding:10px}.church-admin-card>img{width:82px;height:70px;object-fit:cover;border-radius:7px}.church-admin-info{flex:1;min-width:0}.church-admin-info h3{font-size:14px;margin:6px 0 4px}.church-admin-info p{font-size:11px;color:#687d91;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.admin-tags{display:flex;gap:6px;flex-wrap:wrap}.admin-tags span{font-size:9px;padding:4px 7px;border-radius:10px;background:#edf4fa;color:#356184}.admin-actions{display:flex;gap:6px}.admin-actions button{width:34px;height:34px;border:1px solid #dce7ef;border-radius:7px;display:grid;place-items:center;color:#195b8e}.admin-actions .danger-button{color:#b34d4d}.empty-state{min-height:170px;border:1px dashed #cbdbe8;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;color:#71869a;padding:20px}.empty-state svg{color:#2870a6}.empty-state b{font-size:13px;color:#304f6b}.empty-state span{font-size:11px;max-width:380px;line-height:1.5}.empty-state .primary{margin-top:6px}.church-content-mini{display:flex;flex-direction:column}.church-content-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #edf1f5}.church-content-item:last-child{border-bottom:0}.church-content-item img{width:45px;height:42px;object-fit:cover;border-radius:6px}.church-content-item>div{flex:1;display:flex;flex-direction:column}.church-content-item b{font-size:12px}.church-content-item small{font-size:10px;color:#778b9d;margin-top:3px}.church-content-item button{color:#1a5d91;padding:6px}.church-content-modal{max-height:90vh;overflow:auto;width:min(650px,100%)}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.church-content-modal label,.church-site label{display:block;font-size:11px;font-weight:700;color:#46637c;margin-bottom:9px}.church-content-modal .plain-input,.church-site .plain-input{display:block;margin:5px 0 0}.form-image-preview{width:100%;height:130px;object-fit:cover;border-radius:8px;margin:2px 0 12px;border:1px solid #dce7ef}.check-line{display:flex!important;align-items:center;gap:8px;font-weight:600!important}.check-line input{accent-color:#07509a}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}.church-site{margin-top:8px}.site-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.site-preview img{width:100%;height:180px;object-fit:cover;border-radius:8px;margin:12px 0}.site-preview h2{margin:0 0 5px;font-size:18px}.site-preview p{margin:0;color:#687d91;font-size:12px;line-height:1.5}.save-message{font-size:11px;color:#21734a;margin-left:10px}
-@media(max-width:700px){.church-section-head{align-items:flex-start;gap:10px;flex-direction:column}.content-tools{grid-template-columns:1fr}.church-admin-card{align-items:flex-start}.church-admin-card>img{width:65px;height:58px}.form-grid,.site-grid{grid-template-columns:1fr}.church-content-modal{padding:16px}.church-title-wrap{align-items:flex-start}}
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #10243e;
+  background: #f4f8fc
+}
+
+button,
+input,
+textarea {
+  font: inherit
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  color: inherit
+}
+
+.app {
+  min-height: 100vh
+}
+
+.topbar {
+  height: 72px;
+  background: #fff;
+  border-bottom: 1px solid #e5edf5;
+  display: flex;
+  align-items: center;
+  padding: 0 4%;
+  gap: 38px;
+  position: sticky;
+  top: 0;
+  z-index: 5
+}
+
+.logo-button {
+  font-size: 22px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 5px
+}
+
+.logo-plus {
+  font-size: 23px;
+  color: #173f6c
+}
+
+.logo-button small {
+  font-size: 10px;
+  color: #7890aa;
+  font-weight: 700;
+  margin-left: 5px
+}
+
+.topbar nav {
+  display: flex;
+  gap: 28px;
+  height: 100%;
+  align-items: center
+}
+
+.topbar nav button {
+  height: 100%;
+  font-size: 13px;
+  color: #536981;
+  position: relative
+}
+
+.topbar nav button.active {
+  color: #082f60;
+  font-weight: 700
+}
+
+.topbar nav button.active:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #0b4c91
+}
+
+.top-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: #173a60
+}
+
+.avatar,
+.topic-avatar {
+  display: grid;
+  place-items: center;
+  background: #17629a;
+  color: white;
+  border-radius: 50%;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 11px
+}
+
+.logout-mini {
+  color: #6b8197
+}
+
+.mobile-menu {
+  display: none
+}
+
+.container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 30px 24px
+}
+
+.hero {
+  min-height: 270px;
+  border-radius: 9px;
+  padding: 42px 40px;
+  display: flex;
+  align-items: center;
+  color: white;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(115deg, #0a315a, #1d4e7d 48%, #b89470)
+}
+
+.hero:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(3, 27, 52, .72), rgba(3, 27, 52, .08));
+  pointer-events: none
+}
+
+.hero>div:first-child {
+  position: relative;
+  z-index: 1
+}
+
+.hero h1 {
+  font-size: 29px;
+  line-height: 1.18;
+  margin: 0 0 12px;
+  font-weight: 500
+}
+
+.hero h1 strong {
+  font-weight: 800
+}
+
+.hero p {
+  line-height: 1.5;
+  color: #edf5fb;
+  font-size: 14px
+}
+
+.hero-art {
+  position: absolute;
+  right: 13%;
+  bottom: -20px;
+  font-size: 170px;
+  opacity: .13
+}
+
+.white-button,
+.primary,
+.secondary {
+  border-radius: 7px;
+  padding: 12px 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700
+}
+
+.white-button {
+  background: #fff;
+  color: #0b3c70;
+  margin-top: 10px
+}
+
+.primary {
+  background: #07509a;
+  color: #fff
+}
+
+.primary.full,
+.secondary.full {
+  width: 100%
+}
+
+.secondary {
+  border: 1px solid #c9d9e8;
+  color: #124c85;
+  background: #fff
+}
+
+.search-box {
+  margin: 18px 0 24px;
+  background: #fff;
+  border: 1px solid #dce6ef;
+  border-radius: 8px;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  padding: 0 13px;
+  gap: 10px;
+  color: #4b6783
+}
+
+.search-box input {
+  border: 0;
+  outline: 0;
+  flex: 1;
+  color: #123
+}
+
+.section-title,
+.forum-head,
+.page-heading,
+.panel-title,
+.church-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between
+}
+
+.section-title h2,
+.page-heading h1,
+.forum-head h1 {
+  font-size: 20px;
+  margin: 0
+}
+
+.section-title button {
+  display: flex;
+  align-items: center;
+  color: #0c5597;
+  font-size: 13px
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 9px;
+  margin-top: 14px
+}
+
+.feature-card {
+  height: 150px;
+  border-radius: 7px;
+  color: #fff;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left
+}
+
+.feature-card.blue {
+  background: #1160a4
+}
+
+.feature-card.green {
+  background: #15967f
+}
+
+.feature-card.purple {
+  background: #7065ad
+}
+
+.feature-card.orange {
+  background: #e6974b
+}
+
+.feature-card.gray {
+  background: #7d91a6
+}
+
+.feature-card strong {
+  font-size: 13px
+}
+
+.feature-card span {
+  font-size: 11px;
+  display: flex;
+  gap: 4px;
+  align-items: center
+}
+
+.page-layout {
+  display: grid;
+  grid-template-columns: 185px 1fr;
+  gap: 28px
+}
+
+.sidebar {
+  border-right: 1px solid #e1e9f1;
+  padding-right: 20px;
+  min-height: 600px
+}
+
+.sidebar h4 {
+  margin: 5px 0 15px
+}
+
+.sidebar button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  margin: 3px 0
+}
+
+.sidebar button.active {
+  background: #dceaf8;
+  color: #0c4e8e;
+  font-weight: 700
+}
+
+.content-area {
+  min-width: 0
+}
+
+.page-heading {
+  margin-bottom: 20px
+}
+
+.page-heading p,
+.forum-head p,
+.church-welcome p {
+  font-size: 13px;
+  color: #667c92;
+  margin: 6px 0 0
+}
+
+.course-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px
+}
+
+.course-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #e4ecf4;
+  border-radius: 9px;
+  padding: 8px;
+  gap: 14px;
+  box-shadow: 0 2px 8px rgba(30, 65, 100, .035)
+}
+
+.course-row img {
+  width: 74px;
+  height: 74px;
+  object-fit: cover;
+  border-radius: 7px
+}
+
+.course-info {
+  flex: 1
+}
+
+.course-info h3 {
+  font-size: 14px;
+  margin: 0 0 4px
+}
+
+.course-info p {
+  font-size: 12px;
+  color: #61768c;
+  margin: 0 0 9px
+}
+
+.meta,
+.badges {
+  display: flex;
+  gap: 14px;
+  color: #627b94;
+  font-size: 11px
+}
+
+.meta span,
+.badges span {
+  display: flex;
+  align-items: center;
+  gap: 4px
+}
+
+.back-button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #244d70;
+  margin-bottom: 14px;
+  font-size: 13px
+}
+
+.content-card {
+  background: #fff;
+  border: 1px solid #e2ebf3;
+  border-radius: 9px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.content-cover {
+  height: 300px;
+  border-radius: 7px;
+  overflow: hidden;
+  position: relative;
+  background: #0c3159
+}
+
+.content-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .75
+}
+
+.cover-title {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  right: 20px;
+  color: white;
+  font-size: 20px;
+  font-weight: 800
+}
+
+.content-detail {
+  padding: 20px 10px
+}
+
+.content-detail h1 {
+  margin: 0 0 10px
+}
+
+.content-detail p {
+  color: #62778c;
+  line-height: 1.6
+}
+
+.content-detail .primary {
+  margin-top: 28px;
+  width: 250px
+}
+
+.subheading {
+  font-size: 16px;
+  margin: 25px 0 12px
+}
+
+.related {
+  display: flex;
+  flex-direction: column;
+  gap: 8px
+}
+
+.related button,
+.topic,
+.quick,
+.member {
+  background: #fff;
+  border: 1px solid #e4ecf3;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  padding: 13px 15px;
+  text-align: left;
+  gap: 12px
+}
+
+.related button>span,
+.topic>span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  flex: 1
+}
+
+.related small,
+.topic small,
+.member small {
+  font-size: 11px;
+  color: #71859a;
+  margin-top: 4px
+}
+
+.related svg:first-child {
+  color: #1163a3
+}
+
+.forum-head {
+  margin-bottom: 18px
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px
+}
+
+.tabs button {
+  border: 1px solid #dce7f0;
+  border-radius: 18px;
+  padding: 7px 14px;
+  font-size: 11px;
+  color: #61778d
+}
+
+.tabs button.active {
+  background: #0b5aa4;
+  color: #fff;
+  border-color: #0b5aa4
+}
+
+.topic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px
+}
+
+.topic-avatar {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  font-size: 10px
+}
+
+.topic {
+  width: 100%
+}
+
+.topic b {
+  font-size: 12px
+}
+
+.profile-card {
+  max-width: 620px;
+  margin: 40px auto;
+  background: #fff;
+  border: 1px solid #e0e9f2;
+  border-radius: 12px;
+  padding: 40px;
+  text-align: center
+}
+
+.profile-avatar {
+  width: 76px;
+  height: 76px;
+  background: #0b5595;
+  color: #fff;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: auto;
+  font-weight: 800;
+  font-size: 22px;
+  overflow: hidden;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.profile-card h1 {
+  margin-bottom: 4px
+}
+
+.profile-card p {
+  color: #6d8296
+}
+
+.profile-actions {
+  margin-top: 25px;
+  display: grid;
+  gap: 8px
+}
+
+.profile-actions button {
+  padding: 12px;
+  border: 1px solid #e1eaf2;
+  border-radius: 7px;
+  display: flex;
+  gap: 8px;
+  align-items: center
+}
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 30px;
+  background: linear-gradient(135deg, #edf5fc, #f8fbfe)
+}
+
+.login-card {
+  width: min(900px, 100%);
+  min-height: 540px;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 42% 58%;
+  box-shadow: 0 18px 55px rgba(21, 58, 91, .12)
+}
+
+.login-brand {
+  background: linear-gradient(180deg, #082b50, #073865);
+  color: #fff;
+  padding: 60px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  overflow: hidden
+}
+
+.login-brand:after {
+  content: "";
+  position: absolute;
+  bottom: -90px;
+  left: -30px;
+  width: 130%;
+  height: 190px;
+  border-radius: 50%;
+  border-top: 2px solid rgba(255, 255, 255, .3);
+  transform: rotate(-10deg)
+}
+
+.brand-mark {
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 5px
+}
+
+.brand-mark.large {
+  font-size: 47px;
+  flex-direction: column;
+  margin-top: 35px
+}
+
+.brand-mark.large span {
+  font-size: 47px
+}
+
+.brand-caption {
+  font-size: 10px;
+  letter-spacing: 4px;
+  margin-top: -5px
+}
+
+.brand-slogan {
+  margin-top: auto;
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 500
+}
+
+.login-form {
+  padding: 44px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center
+}
+
+.login-heading .compact {
+  display: none
+}
+
+.login-heading h1 {
+  font-size: 25px;
+  margin: 0 0 7px
+}
+
+.login-heading p {
+  font-size: 13px;
+  color: #61768b;
+  margin: 0 0 20px
+}
+
+.role-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  background: #f2f6fa;
+  padding: 4px;
+  border-radius: 8px;
+  margin-bottom: 16px
+}
+
+.role-switch button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #61758a
+}
+
+.role-switch button.active {
+  background: #fff;
+  color: #07509a;
+  box-shadow: 0 2px 8px rgba(30, 70, 100, .08);
+  font-weight: 700
+}
+
+.login-form label {
+  font-size: 12px;
+  font-weight: 700;
+  margin: 7px 0
+}
+
+.input-wrap {
+  height: 42px;
+  border: 1px solid #d8e4ef;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  color: #58728c
+}
+
+.input-wrap input {
+  border: 0;
+  outline: 0;
+  flex: 1;
+  font-size: 12px
+}
+
+.icon-button {
+  padding: 0;
+  color: #71869b
+}
+
+.link-button {
+  color: #0a5596;
+  font-size: 11px;
+  margin: 10px 0
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #93a4b5;
+  font-size: 11px;
+  margin: 12px 0
+}
+
+.or:before,
+.or:after {
+  content: "";
+  height: 1px;
+  background: #dfe8ef;
+  flex: 1
+}
+
+.demo-note {
+  text-align: center;
+  font-size: 10px;
+  color: #8a9aaa
+}
+
+.church-welcome {
+  background: #fff;
+  border: 1px solid #e1eaf2;
+  border-radius: 10px;
+  padding: 26px;
+  margin-bottom: 16px
+}
+
+.eyebrow {
+  font-size: 10px;
+  color: #0b5b9f;
+  font-weight: 800;
+  letter-spacing: 1.5px
+}
+
+.church-welcome h1 {
+  margin: 5px 0 0;
+  font-size: 25px
+}
+
+.church-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #e8f7ef;
+  color: #21734a;
+  padding: 9px 13px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px
+}
+
+.stat {
+  background: #fff;
+  border: 1px solid #e1eaf2;
+  border-radius: 9px;
+  padding: 17px
+}
+
+.stat-icon {
+  color: #0c5a9c;
+  margin-bottom: 14px
+}
+
+.stat span {
+  display: block;
+  color: #71859a;
+  font-size: 11px
+}
+
+.stat strong {
+  font-size: 25px
+}
+
+.two-cols {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 14px
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e1eaf2;
+  border-radius: 9px;
+  padding: 20px
+}
+
+.panel h2 {
+  font-size: 15px;
+  margin: 0 0 18px
+}
+
+.progress-row {
+  margin: 17px 0
+}
+
+.progress-row>div:first-child {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-bottom: 7px
+}
+
+.progress-row b {
+  color: #0a5597
+}
+
+.progress {
+  height: 7px;
+  background: #e8eef4;
+  border-radius: 10px;
+  overflow: hidden
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  background: #0c5c9f;
+  border-radius: 10px
+}
+
+.quick {
+  width: 100%;
+  margin: 6px 0
+}
+
+.quick svg:first-child {
+  color: #0b5a9d
+}
+
+.quick svg:last-child {
+  margin-left: auto
+}
+
+.panel-title {
+  margin-bottom: 14px
+}
+
+.panel-title h2 {
+  margin: 0 0 3px
+}
+
+.panel-title p {
+  font-size: 11px;
+  color: #72869a;
+  margin: 0
+}
+
+.members {
+  display: flex;
+  flex-direction: column
+}
+
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid #edf1f5;
+  border-radius: 0;
+}
+
+.member > .topic-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.member > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+
+.member>strong {
+  font-size: 12px;
+  color: #0b5a9d
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 25, 48, .45);
+  display: grid;
+  place-items: center;
+  z-index: 20;
+  padding: 20px
+}
+
+.modal {
+  background: #fff;
+  border-radius: 12px;
+  width: min(500px, 100%);
+  padding: 20px
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 18px
+}
+
+.plain-input {
+  width: 100%;
+  border: 1px solid #d7e3ed;
+  border-radius: 7px;
+  padding: 11px;
+  margin-bottom: 10px;
+  outline: 0
+}
+
+.plain-input:focus {
+  border-color: #0b5aa4
+}
+
+@media(max-width:850px) {
+  .topbar {
+    padding: 0 16px;
+    gap: 14px
+  }
+
+  .topbar nav {
+    display: none
+  }
+
+  .mobile-menu {
+    display: block
+  }
+
+  .container {
+    padding: 20px 14px
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(2, 1fr)
+  }
+
+  .feature-card:last-child {
+    display: none
+  }
+
+  .page-layout {
+    grid-template-columns: 1fr
+  }
+
+  .sidebar {
+    min-height: auto;
+    border-right: 0;
+    padding: 0;
+    display: flex;
+    overflow: auto;
+    gap: 5px
+  }
+
+  .sidebar h4 {
+    display: none
+  }
+
+  .sidebar button {
+    white-space: nowrap;
+    width: auto
+  }
+
+  .content-card {
+    grid-template-columns: 1fr
+  }
+
+  .content-cover {
+    height: 230px
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr)
+  }
+
+  .two-cols {
+    grid-template-columns: 1fr
+  }
+
+  .login-card {
+    grid-template-columns: 1fr
+  }
+
+  .login-brand {
+    display: none
+  }
+
+  .login-form {
+    padding: 34px 25px
+  }
+
+  .login-heading .compact {
+    display: flex;
+    font-size: 24px;
+    margin-bottom: 30px
+  }
+
+  .church-welcome {
+    align-items: flex-start;
+    gap: 12px;
+    flex-direction: column
+  }
+
+  .course-row p {
+    display: none
+  }
+}
+
+@media(max-width:520px) {
+  .hero {
+    padding: 28px 22px;
+    min-height: 300px
+  }
+
+  .hero h1 {
+    font-size: 25px
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(2, 1fr)
+  }
+
+  .feature-card {
+    height: 135px
+  }
+
+  .top-actions {
+    gap: 10px
+  }
+
+  .top-actions>svg {
+    display: none
+  }
+
+  .course-row {
+    padding: 7px
+  }
+
+  .course-row img {
+    width: 62px;
+    height: 62px
+  }
+
+  .stats {
+    grid-template-columns: 1fr 1fr
+  }
+
+  .stat {
+    padding: 13px
+  }
+
+  .stat strong {
+    font-size: 21px
+  }
+
+  .forum-head {
+    align-items: flex-start;
+    gap: 10px
+  }
+
+  .forum-head .primary {
+    padding: 9px
+  }
+
+  .tabs {
+    overflow: auto
+  }
+
+  .tabs button {
+    white-space: nowrap
+  }
+
+  .login-page {
+    padding: 0
+  }
+
+  .login-card {
+    min-height: 100vh;
+    border-radius: 0
+  }
+
+  .brand-caption {
+    display: none
+  }
+}
+
+.church-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px
+}
+
+.church-logo-preview {
+  width: 54px;
+  height: 54px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1px solid #dce7ef
+}
+
+.church-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0 18px
+}
+
+.church-section-head h2 {
+  font-size: 20px;
+  margin: 0
+}
+
+.church-section-head p {
+  font-size: 13px;
+  color: #667c92;
+  margin: 6px 0 0
+}
+
+.content-tools {
+  display: grid;
+  grid-template-columns: 1fr 190px;
+  gap: 10px;
+  margin-bottom: 12px
+}
+
+.content-tools .search-box {
+  margin: 0
+}
+
+.content-tools select {
+  height: 45px;
+  border: 1px solid #dce6ef;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 12px;
+  color: #536981
+}
+
+.church-content-table {
+  display: flex;
+  flex-direction: column;
+  gap: 9px
+}
+
+.church-admin-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #fff;
+  border: 1px solid #e1eaf2;
+  border-radius: 9px;
+  padding: 10px
+}
+
+.church-admin-card>img {
+  width: 82px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 7px
+}
+
+.church-admin-info {
+  flex: 1;
+  min-width: 0
+}
+
+.church-admin-info h3 {
+  font-size: 14px;
+  margin: 6px 0 4px
+}
+
+.church-admin-info p {
+  font-size: 11px;
+  color: #687d91;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis
+}
+
+.admin-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap
+}
+
+.admin-tags span {
+  font-size: 9px;
+  padding: 4px 7px;
+  border-radius: 10px;
+  background: #edf4fa;
+  color: #356184
+}
+
+.admin-actions {
+  display: flex;
+  gap: 6px
+}
+
+.admin-actions button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #dce7ef;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  color: #195b8e
+}
+
+.admin-actions .danger-button {
+  color: #b34d4d
+}
+
+.empty-state {
+  min-height: 170px;
+  border: 1px dashed #cbdbe8;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 7px;
+  color: #71869a;
+  padding: 20px
+}
+
+.empty-state svg {
+  color: #2870a6
+}
+
+.empty-state b {
+  font-size: 13px;
+  color: #304f6b
+}
+
+.empty-state span {
+  font-size: 11px;
+  max-width: 380px;
+  line-height: 1.5
+}
+
+.empty-state .primary {
+  margin-top: 6px
+}
+
+.church-content-mini {
+  display: flex;
+  flex-direction: column
+}
+
+.church-content-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid #edf1f5
+}
+
+.church-content-item:last-child {
+  border-bottom: 0
+}
+
+.church-content-item img {
+  width: 45px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 6px
+}
+
+.church-content-item>div {
+  flex: 1;
+  display: flex;
+  flex-direction: column
+}
+
+.church-content-item b {
+  font-size: 12px
+}
+
+.church-content-item small {
+  font-size: 10px;
+  color: #778b9d;
+  margin-top: 3px
+}
+
+.church-content-item button {
+  color: #1a5d91;
+  padding: 6px
+}
+
+.church-content-modal {
+  max-height: 90vh;
+  overflow: auto;
+  width: min(650px, 100%)
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px
+}
+
+.church-content-modal label,
+.church-site label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #46637c;
+  margin-bottom: 9px
+}
+
+.church-content-modal .plain-input,
+.church-site .plain-input {
+  display: block;
+  margin: 5px 0 0
+}
+
+.form-image-preview {
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin: 2px 0 12px;
+  border: 1px solid #dce7ef
+}
+
+.check-line {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600 !important
+}
+
+.check-line input {
+  accent-color: #07509a
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px
+}
+
+.church-site {
+  margin-top: 8px
+}
+
+.site-grid {
+  display: grid;
+  grid-template-columns: 1.1fr .9fr;
+  gap: 14px
+}
+
+.site-preview img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin: 12px 0
+}
+
+.site-preview h2 {
+  margin: 0 0 5px;
+  font-size: 18px
+}
+
+.site-preview p {
+  margin: 0;
+  color: #687d91;
+  font-size: 12px;
+  line-height: 1.5
+}
+
+.save-message {
+  font-size: 11px;
+  color: #21734a;
+  margin-left: 10px
+}
+
+@media(max-width:700px) {
+  .church-section-head {
+    align-items: flex-start;
+    gap: 10px;
+    flex-direction: column
+  }
+
+  .content-tools {
+    grid-template-columns: 1fr
+  }
+
+  .church-admin-card {
+    align-items: flex-start
+  }
+
+  .church-admin-card>img {
+    width: 65px;
+    height: 58px
+  }
+
+  .form-grid,
+  .site-grid {
+    grid-template-columns: 1fr
+  }
+
+  .church-content-modal {
+    padding: 16px
+  }
+
+  .church-title-wrap {
+    align-items: flex-start
+  }
+}
 
 
 /* ===== Cadastro TLC: visual moderno ===== */
@@ -406,117 +1924,136 @@
 }
 
 
-.login-success { color: #16803c; background: #e8f7ec; border: 1px solid #b7e4c2; padding: 10px 12px; border-radius: 8px; margin-top: 10px; font-size: 14px; }
+.login-success {
+  color: #16803c;
+  background: #e8f7ec;
+  border: 1px solid #b7e4c2;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+}
 
 /* Ajuste de espacamento no login */
-.login-form { gap: 10px; }
-.login-form .input-wrap { flex-shrink: 0; }
-.login-form button.primary.full { margin-top: 6px; }
+.login-form {
+  gap: 10px;
+}
 
-.login-form > .primary.full { margin-top: 12px; }
+.login-form .input-wrap {
+  flex-shrink: 0;
+}
+
+.login-form button.primary.full {
+  margin-top: 6px;
+}
+
+.login-form>.primary.full {
+  margin-top: 12px;
+}
 
 
 .profile-avatar {
-    cursor: pointer;
-    overflow: hidden;
+  cursor: pointer;
+  overflow: hidden;
 }
 
 .profile-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .picture-modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    padding: 20px;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
 }
 
 .picture-modal {
-    position: relative;
-    width: 100%;
-    max-width: 400px;
-    padding: 32px;
-    border-radius: 18px;
-    background: white;
-    color: #222;
-    text-align: center;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  padding: 32px;
+  border-radius: 18px;
+  background: white;
+  color: #222;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
 }
 
 .picture-modal h2 {
-    margin: 14px 0 8px;
+  margin: 14px 0 8px;
 }
 
 .picture-modal p {
-    color: #666;
-    margin-bottom: 22px;
+  color: #666;
+  margin-bottom: 22px;
 }
 
 .picture-modal-close {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
 }
 
 .picture-preview {
-    width: 120px;
-    height: 120px;
-    margin: 0 auto 22px;
-    border-radius: 50%;
-    background: #e8edf5;
-    color: #344767;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 32px;
-    font-weight: bold;
-    overflow: hidden;
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 22px;
+  border-radius: 50%;
+  background: #e8edf5;
+  color: #344767;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: bold;
+  overflow: hidden;
 }
 
 .picture-preview img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .picture-upload-button {
-    display: block;
-    padding: 12px;
-    margin-bottom: 14px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    cursor: pointer;
+  display: block;
+  padding: 12px;
+  margin-bottom: 14px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  cursor: pointer;
 }
 
 .picture-modal button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.user-name-div{
+.user-name-div {
   display: flex;
   justify-content: center;
   align-items: center;
 }
 
-.user-name-input-div{
+.user-name-input-div {
   display: flex;
   justify-content: center;
   align-items: center;
   margin-top: 12px;
   gap: 8px;
 }
+
 /* PADRONIZACAO DOS QUADROS DE LOGIN */
 @media (min-width: 851px) {
   .login-page .login-card {
@@ -563,29 +2100,30 @@
 }
 
 .modal {
-    position: relative;
-    width: 100%;
-    max-width: 600px;
-    padding: 32px;
-    border-radius: 18px;
-    background: white;
-    color: #222;
-    text-align: center;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  padding: 32px;
+  border-radius: 18px;
+  background: white;
+  color: #222;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
 }
-.modal-row{
+
+.modal-row {
   margin-top: 12px;
   gap: 5px;
   display: flex;
   justify-content: center;
 }
 
-.modal p{
+.modal p {
   color: #666;
   margin-bottom: 22px;
 }
 
-.modal-row button{
+.modal-row button {
   background: #172d50;
   color: #fff;
   min-width: 72px;
@@ -595,16 +2133,46 @@
   cursor: pointer;
 }
 
-.modal-row button:hover{
+.modal-row button:hover {
   background: #2f5894;
 }
 
 /* TESTE DE GRAVACAO */
-.login-page .login-card { outline: 3px solid #1685df; }
-.login-page .login-card { outline: none !important; }
-.login-page .login-card { outline: none !important; }
-.login-page .login-brand { background-image: linear-gradient(135deg, #061d3b, #07549a, #0876b9, #061d3b); background-size: 200% 200%; animation: tlc-brand-flow 10s ease infinite; } @keyframes tlc-brand-flow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-.login-page .login-brand { background: linear-gradient(180deg, #082b50, #073865) !important; background-size: auto !important; animation: none !important; }
+.login-page .login-card {
+  outline: 3px solid #1685df;
+}
+
+.login-page .login-card {
+  outline: none !important;
+}
+
+.login-page .login-card {
+  outline: none !important;
+}
+
+.login-page .login-brand {
+  background-image: linear-gradient(135deg, #061d3b, #07549a, #0876b9, #061d3b);
+  background-size: 200% 200%;
+  animation: tlc-brand-flow 10s ease infinite;
+}
+
+@keyframes tlc-brand-flow {
+
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.login-page .login-brand {
+  background: linear-gradient(180deg, #082b50, #073865) !important;
+  background-size: auto !important;
+  animation: none !important;
+}
 
 .topbar-brand {
   display: flex;
@@ -631,4 +2199,360 @@
   outline: 2px solid #0b4c91;
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+.register-church-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.register-church-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid #d9e1ed;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #192f53;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.register-church-option:hover {
+  background: #f1f5fa;
+  border-color: #9aadc8;
+}
+
+.register-church-option strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.register-church-option span {
+  font-size: 12px;
+  color: #718096;
+}
+
+.register-church-option.selected {
+  background: #edf3fc;
+  border-color: #192f53;
+  box-shadow: 0 0 0 1px #192f53;
+}
+
+.register-church-list p {
+  margin: 5px 2px;
+  color: #718096;
+  font-size: 13px;
+}
+
+.content-viewer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.content-pdf {
+  width: 100%;
+  height: 75vh;
+  border: 1px solid #e2ebf3;
+  border-radius: 8px;
+}
+
+.content-video {
+  width: 100%;
+  max-width: 900px;
+  max-height: 70vh;
+  border-radius: 8px;
+  background: #000;
+}
+
+.content-image {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.content-page-title {
+  margin: 0;
+}
+
+.profile-photo-button {
+  display: inline-block;
+  margin: 12px auto 6px;
+  padding: 8px 16px;
+  background: #17629a;
+  color: white;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-photo-button:hover {
+  background: #104d7c;
+}
+
+.profile-remove-photo {
+  display: block;
+  margin: 4px auto 16px;
+  padding: 6px 12px;
+  background: transparent;
+  color: #c0392b;
+  border: none;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.profile-remove-photo:hover {
+  text-decoration: underline;
+}
+
+/* Ajuste das fotos de perfil */
+.avatar,
+.profile-avatar {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  box-sizing: border-box;
+}
+
+.avatar img,
+.profile-avatar img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: none;
+  border-radius: inherit;
+}
+
+
+/* Página de perfil do membro */
+
+.profile-card {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 36px 40px;
+  text-align: center;
+}
+
+.profile-card h1 {
+  margin: 18px 0 8px;
+  font-size: 28px;
+  color: #172b45;
+}
+
+.profile-card > p {
+  margin-bottom: 30px;
+  color: #7b8794;
+}
+
+.profile-form {
+  width: 100%;
+  max-width: 460px;
+  margin: 30px auto 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-form + .profile-form {
+  border-top: 1px solid #e5eaf0;
+  padding-top: 28px;
+  margin-top: 32px;
+}
+
+.profile-form h2 {
+  margin: 0 0 22px;
+  text-align: center;
+  color: #172b45;
+  font-size: 21px;
+}
+
+.profile-form label {
+  display: block;
+  margin: 13px 0 7px;
+  color: #344256;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-form input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid #d5dce5;
+  border-radius: 8px;
+  background: #fff;
+  color: #243447;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.profile-form input:focus {
+  border-color: #17629a;
+  box-shadow: 0 0 0 3px rgba(23, 98, 154, 0.12);
+}
+
+.profile-form button {
+  display: block;
+  width: 100%;
+  max-width: 230px;
+  margin: 24px auto 0;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #17629a;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.profile-form button:hover {
+  background: #104d7c;
+}
+
+/* Adaptação para celulares */
+
+@media (max-width: 600px) {
+  .profile-card {
+    padding: 28px 20px;
+  }
+
+  .profile-card h1 {
+    font-size: 24px;
+  }
+
+  .profile-form {
+    max-width: 100%;
+  }
+}
+
+.topic-avatar {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.topic-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
+
+
+/* Informações dos participantes */
+
+.members .member .member-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  color: #172b45;
+}
+
+.members .member .member-info b {
+  font-size: 14px;
+}
+
+.members .member .member-info small {
+  display: block;
+  font-size: 11px;
+  color: #71859a;
+  margin-top: 4px;
+}
+
+
+/* Detalhes da publicação do fórum */
+.forum-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Botão de voltar à direita */
+.forum-detail > button {
+  align-self: flex-end;
+}
+
+/* Card da publicação */
+.forum-detail-card {
+  background: #ffffff;
+  border: 1px solid #e5eaf0;
+  border-radius: 14px;
+  padding: 28px;
+  box-shadow: 0 3px 12px rgba(20, 40, 70, 0.05);
+}
+
+/* Autor e data */
+.forum-detail-author > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.forum-detail-author small {
+  color: #718096;
+}
+
+/* Espaçamento do título e conteúdo */
+.forum-detail-card h2 {
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+
+.forum-detail-card > p {
+  line-height: 1.7;
+  margin-bottom: 0;
+}
+
+
+/* Alinhamento da foto, nome e data do autor */
+.forum-detail-author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.forum-detail-author > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.forum-comment-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.forum-action-button.liked {
+  color: #e53935;
 }

@@ -3,8 +3,8 @@ import { createRoot } from "react-dom/client";
 import {
   ArrowLeft, ArrowRight, Bell, BookOpen, Building2, CheckCircle2,
   ChevronRight, CircleUserRound, Download, Eye, FileText, Home,
-  LockKeyhole, LogOut, Menu, MessageCircle, PlayCircle, Plus,
-  Search, Settings, ShieldCheck, Users, Video, X
+  Image, LockKeyhole, LogOut, Menu, MessageCircle, PlayCircle, Plus,
+  Search, Settings, ShieldCheck, Users, Video, X, Heart
 } from "lucide-react";
 import "./styles.css";
 
@@ -99,6 +99,7 @@ function mapMaterial(item) {
 function SuperAdminDashboard({ onLogout, onOpenChurch }) {
   const [activeTab, setActiveTab] = useState("overview");
 
+  const [membersCount, setMembersCount] = useState(null);
   const [regionais, setRegionais] = useState([]);
   const [subregioes, setSubregioes] = useState([]);
   const [dioceses, setDioceses] = useState([]);
@@ -382,6 +383,16 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
     }
   }
 
+  // Carrega as estatísticas do painel SuperADM
+  async function carregarEstatisticas() {
+    try {
+      const data = await apiRequest("/superadmin/estatisticas/");
+      setMembersCount(data.members_count);
+    } catch (error) {
+      console.error("Erro ao carregar estatísticas:", error);
+    }
+  }
+
   // Cadastra uma nova Igreja
   async function salvarNovaIgreja(event) {
     event.preventDefault();
@@ -517,6 +528,10 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
 
     if (activeTab === "overview" || activeTab === "churches") {
       carregarIgrejas();
+    }
+
+    if (activeTab === "overview") {
+      carregarEstatisticas();
     }
   }, [activeTab]);
 
@@ -725,10 +740,23 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
   ];
 
   const stats = [
-    { label: "Igrejas cadastradas", description: "Total de unidades no sistema" },
-    { label: "Membros cadastrados", description: "Total de membros registrados" },
-    { label: "Materiais publicados", description: "Materiais disponíveis" },
-    { label: "Cursos cadastrados", description: "Cursos registrados" },
+    {
+      label: "Igrejas cadastradas",
+      description: "Total de unidades no sistema",
+    },
+    {
+      label: "Membros cadastrados",
+      description: "Total de membros registrados",
+      value: membersCount ?? "—",
+    },
+    {
+      label: "Materiais publicados",
+      description: "Materiais disponíveis",
+    },
+    {
+      label: "Cursos cadastrados",
+      description: "Cursos registrados",
+    },
   ];
 
   const cardStyle = {
@@ -885,7 +913,7 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
                       marginBottom: "8px",
                     }}
                   >
-                    —
+                    {stat.value ?? "—"}
                   </strong>
 
                   <p style={mutedTextStyle}>{stat.description}</p>
@@ -950,19 +978,19 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
                 <div style={{ display: "grid", gap: "10px" }}>
                   {filteredChurches.map((igreja) => (
                     <button
-                    key={igreja.id}
-                    type="button"
-                    onClick={() => onOpenChurch(igreja)}
-                    style={{
-                      width: "100%",
-                      textAlign: "left",
-                      cursor: "pointer",
-                      padding: "14px",
-                      border: "1px solid #e5edf5",
-                      borderRadius: "8px",
-                      background: "#f8fafc",
-                    }}
-                  >
+                      key={igreja.id}
+                      type="button"
+                      onClick={() => onOpenChurch(igreja)}
+                      style={{
+                        width: "100%",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        padding: "14px",
+                        border: "1px solid #e5edf5",
+                        borderRadius: "8px",
+                        background: "#f8fafc",
+                      }}
+                    >
                       <strong
                         style={{
                           display: "block",
@@ -2204,6 +2232,7 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
   const [adminChurch, setAdminChurch] = useState(null);
+  const [memberData, setMemberData] = useState(null);
 
 
 
@@ -2248,6 +2277,7 @@ function App() {
               : "home";
 
         setRole(data.role === "admin" ? "church" : "member");
+        setMemberData(data.member || null);
         setScreen(nextScreen);
         setSelected(null);
         setAdminChurch(null);
@@ -2326,11 +2356,11 @@ function App() {
     go("church", null, church);
   };
 
-  const handleRegister = async ({ full_name, email, phone, password }) => {
+  const handleRegister = async ({ full_name, email, phone, password, tlc_id }) => {
     const response = await fetch("http://127.0.0.1:8000/api/cadastro/", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ full_name, email, phone, password }),
+      body: JSON.stringify({ full_name, email, phone, password, tlc_id }),
     });
 
     const data = await response.json();
@@ -2364,6 +2394,8 @@ function App() {
     if (data.token) {
       localStorage.setItem("tlc_token", data.token);
     }
+
+    setMemberData(data.member || null);
 
     const nextScreen =
       data.role === "superadmin"
@@ -2441,13 +2473,25 @@ function App() {
   }
 
   return (
-    <Shell screen={screen} go={go} onLogout={handleLogout}>
+    <Shell
+      screen={screen}
+      go={go}
+      onLogout={handleLogout}
+      memberData={memberData}
+    >
       {screen === "home" && <HomePage go={go} />}
       {screen === "courses" && <CoursesPage onOpen={(c) => go("content", c)} />}
       {screen === "materials" && <CoursesPage onOpen={(c) => go("content", c)} materialsOnly />}
       {screen === "content" && <ContentPage course={selected || mockCourses[1]} go={go} />}
-      {screen === "forum" && <ForumPage />}
-      {screen === "profile" && <ProfilePage />}
+      {screen === "forum" && (
+        <ForumPage churchContext={adminChurch} />
+      )}
+      {screen === "profile" && (
+        <ProfilePage
+          memberData={memberData}
+          setMemberData={setMemberData}
+        />
+      )}
     </Shell>
   );
 }
@@ -2600,6 +2644,43 @@ function Register({ onBack, onRegister }) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [igrejas, setIgrejas] = useState([]);
+  const [igrejaSearch, setIgrejaSearch] = useState("");
+  const [selectedTlcId, setSelectedTlcId] = useState("");
+  const [loadingIgrejas, setLoadingIgrejas] = useState(true);
+  const [igrejasError, setIgrejasError] = useState("");
+
+  useEffect(() => {
+    const carregarIgrejas = async () => {
+      try {
+        const response = await fetch(
+          "http://127.0.0.1:8000/api/igrejas/disponiveis/"
+        );
+
+        if (!response.ok) {
+          throw new Error("Não foi possível carregar as Igrejas.");
+        }
+
+        const data = await response.json();
+        setIgrejas(data);
+      } catch (err) {
+        setIgrejasError(err.message);
+      } finally {
+        setLoadingIgrejas(false);
+      }
+    };
+
+    carregarIgrejas();
+  }, []);
+
+  const igrejasFiltradas = igrejas.filter((igreja) => {
+    const pesquisa = igrejaSearch.toLowerCase();
+
+    return (
+      igreja.name.toLowerCase().includes(pesquisa) ||
+      igreja.diocese.toLowerCase().includes(pesquisa)
+    );
+  });
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -2617,9 +2698,14 @@ function Register({ onBack, onRegister }) {
       return;
     }
 
+    if (!selectedTlcId) {
+      setError("Selecione sua Igreja / TLC antes de continuar.");
+      return;
+    }
+
     setSubmitting(true);
     try {
-      await onRegister({ full_name: fullName, email, phone, password });
+      await onRegister({ full_name: fullName, email, phone, password, tlc_id: Number(selectedTlcId), });
     } catch (err) {
       const detail = err?.message || "Não foi possível criar a conta.";
       setError(detail);
@@ -2645,7 +2731,74 @@ function Register({ onBack, onRegister }) {
           <input id="register-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="seu@email.com" autoComplete="email" required />
 
           <label htmlFor="register-phone">Telefone</label>
-          <input id="register-phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="(DDD) 00000-0000" autoComplete="tel" required />
+
+          <input
+            id="register-phone"
+            type="tel"
+            value={phone}
+            onChange={e => {
+              let value = e.target.value.replace(/\D/g, "").slice(0, 11);
+
+              if (value.length > 7) {
+                value = value.replace(/^(\d{2})(\d{5})(\d{0,4}).*/, "($1) $2-$3");
+              } else if (value.length > 2) {
+                value = value.replace(/^(\d{2})(\d{0,5})/, "($1) $2");
+              } else if (value.length > 0) {
+                value = `(${value}`;
+              }
+
+              setPhone(value);
+            }}
+            placeholder="(00) 00000-0000"
+            autoComplete="tel"
+            inputMode="numeric"
+            required
+          />
+
+          <label htmlFor="register-igreja">Sua Igreja / TLC</label>
+
+          <input
+            id="register-igreja"
+            type="text"
+            value={igrejaSearch}
+            onChange={(e) => {
+              setIgrejaSearch(e.target.value);
+              setSelectedTlcId("");
+            }}
+            placeholder="Pesquise pelo nome da Igreja ou Diocese"
+            autoComplete="off"
+            required
+          />
+
+          {loadingIgrejas && <p>Carregando Igrejas...</p>}
+
+          {igrejasError && (
+            <p className="register-error">{igrejasError}</p>
+          )}
+
+          {!loadingIgrejas && !igrejasError && (
+            <div className="register-church-list">
+              {igrejasFiltradas.map((igreja) => (
+                <button
+                  key={igreja.id}
+                  type="button"
+                  className={`register-church-option ${selectedTlcId === String(igreja.id) ? "selected" : ""
+                    }`}
+                  onClick={() => {
+                    setSelectedTlcId(String(igreja.id));
+                    setIgrejaSearch(igreja.name);
+                  }}
+                >
+                  <strong>{igreja.name}</strong>
+                  <span>{igreja.diocese}</span>
+                </button>
+              ))}
+
+              {igrejasFiltradas.length === 0 && (
+                <p>Nenhuma Igreja encontrada.</p>
+              )}
+            </div>
+          )}
 
           <label htmlFor="register-password">Senha</label>
           <input id="register-password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Crie uma senha (mín. 8 caracteres)" autoComplete="new-password" minLength={8} required />
@@ -2664,7 +2817,7 @@ function Register({ onBack, onRegister }) {
   );
 }
 
-function Shell({ screen, go, onLogout, children }) {
+function Shell({ screen, go, onLogout, memberData, children }) {
   return (
     <div className="app">
       <header className="topbar">
@@ -2677,7 +2830,16 @@ function Shell({ screen, go, onLogout, children }) {
           <button className={screen === "forum" ? "active" : ""} onClick={() => go("forum")}>Fórum</button>
         </nav>
         <div className="top-actions">
-          <Search size={19} /><Bell size={19} /><button className="avatar" onClick={() => go("profile")}>JS</button>
+          <Search size={19} /><Bell size={19} /><button className="avatar" onClick={() => go("profile")}>
+            {memberData?.profile_image ? (
+              <img
+                src={memberData.profile_image}
+                alt="Foto de perfil"
+              />
+            ) : (
+              getInitials(memberData?.full_name)
+            )}
+          </button>
           <button className="logout-mini" onClick={onLogout}><LogOut size={16} /></button>
         </div>
       </header>
@@ -2686,30 +2848,87 @@ function Shell({ screen, go, onLogout, children }) {
   );
 }
 
+
 function HomePage({ go }) {
+  const [recentMaterials, setRecentMaterials] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const loadRecentMaterials = async () => {
+      try {
+        setError("");
+
+        const data = await apiRequest("/materiais/recentes/");
+
+        setRecentMaterials(data.map(mapMaterial));
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadRecentMaterials();
+  }, []);
+
   return (
     <div className="container">
       <section className="hero">
         <div>
           <h1>Formação que<br /><strong>fortalece a missão.</strong></h1>
-          <p>Acesse cursos e materiais oficiais do Movimento TLC<br />e caminhe com a gente nessa jornada.</p>
-          <button className="white-button" onClick={() => go("courses")}>Explorar conteúdos <ArrowRight size={16} /></button>
+          <p>
+            Acesse cursos e materiais oficiais do Movimento TLC
+            <br />
+            e caminhe com a gente nessa jornada.
+          </p>
+          <button
+            className="white-button"
+            onClick={() => go("courses")}
+          >
+            Explorar conteúdos <ArrowRight size={16} />
+          </button>
         </div>
         <div className="hero-art">✦</div>
       </section>
 
-      <SearchBox placeholder="Buscar cursos, materiais ou temas..." />
-
-      <section>
-        <div className="section-title"><h2>Conteúdos em destaque</h2><button onClick={() => go("courses")}>Ver todos <ChevronRight size={15} /></button></div>
-        <div className="feature-grid">
-          {mockCourses.map(c => <FeatureCard key={c.id} course={c} onClick={() => go("courses")} />)}
-          <FeatureCard course={{ title: "Outros temas", category: "Outros temas", color: "gray" }} onClick={() => go("courses")} />
+      <section style={{ marginTop: 28 }}>
+        <div className="section-title">
+          <h2>Conteúdos recentes</h2>
+          <button onClick={() => go("courses")}>
+            Ver todos <ChevronRight size={15} />
+          </button>
         </div>
+
+        {loading ? (
+          <p>Carregando conteúdos...</p>
+        ) : error ? (
+          <p className="login-error">{error}</p>
+        ) : recentMaterials.length === 0 ? (
+          <div className="empty-state">
+            <BookOpen size={28} />
+            <b>Nenhum conteúdo publicado ainda</b>
+            <span>
+              Quando sua Igreja publicar novos materiais ou cursos,
+              eles aparecerão aqui.
+            </span>
+          </div>
+        ) : (
+          <div className="course-list" style={{ marginTop: 14 }}>
+            {recentMaterials.map(material => (
+              <CourseRow
+                key={material.id}
+                course={material}
+                onOpen={() => go("content", material)}
+              />
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
 }
+
 
 function SearchBox({ placeholder }) {
   return <div className="search-box"><Search size={18} /><input placeholder={placeholder} /></div>;
@@ -2723,68 +2942,1044 @@ function FeatureCard({ course, onClick }) {
   );
 }
 
+
 function CoursesPage({ onOpen, materialsOnly = false }) {
   const [category, setCategory] = useState("Todos");
-  const categories = ["Todos", "Espiritualidade", "Manual do TLC", "Capela", "Cozinha", "Outros temas"];
-  const filtered = useMemo(() => category === "Todos" ? mockCourses : mockCourses.filter(c => c.category === category), [category]);
+  const [categories, setCategories] = useState([]);
+  const [materials, setMaterials] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const loadContent = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        setCategory("Todos");
+
+        const kind = materialsOnly ? "material" : "curso";
+
+        const [categoriesData, materialsData] = await Promise.all([
+          apiRequest("/categorias/membro/"),
+          apiRequest(`/materiais/membro/?kind=${kind}`),
+        ]);
+
+        setCategories(categoriesData);
+        setMaterials(materialsData.map(mapMaterial));
+      } catch (error) {
+        setError(error.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadContent();
+  }, [materialsOnly]);
+
+  const filtered = useMemo(() => {
+    if (category === "Todos") {
+      return materials;
+    }
+
+    return materials.filter(
+      material => material.categoryId === category
+    );
+  }, [materials, category]);
 
   return (
     <div className="container page-layout">
       <aside className="sidebar">
         <h4>{materialsOnly ? "Materiais" : "Cursos"}</h4>
-        {categories.map(x => <button key={x} className={category === x ? "active" : ""} onClick={() => setCategory(x)}>{x}</button>)}
+
+        <button
+          className={category === "Todos" ? "active" : ""}
+          onClick={() => setCategory("Todos")}
+        >
+          Todos
+        </button>
+
+        {categories.map(item => (
+          <button
+            key={item.id}
+            className={category === item.id ? "active" : ""}
+            onClick={() => setCategory(item.id)}
+          >
+            {item.name}
+          </button>
+        ))}
       </aside>
+
       <section className="content-area">
-        <div className="page-heading"><div><h1>{materialsOnly ? "Materiais" : "Cursos"}</h1><p>Explore os conteúdos disponíveis e escolha o que mais faz sentido para você.</p></div></div>
-        <div className="course-list">
-          {filtered.map(c => <CourseRow key={c.id} course={c} onOpen={() => onOpen(c)} />)}
+        <div className="page-heading">
+          <div>
+            <h1>{materialsOnly ? "Materiais" : "Cursos"}</h1>
+            <p>
+              Explore os conteúdos disponíveis e escolha o que mais
+              faz sentido para você.
+            </p>
+          </div>
+        </div>
+
+        {loading ? (
+          <p>Carregando conteúdos...</p>
+        ) : error ? (
+          <p className="login-error">{error}</p>
+        ) : filtered.length === 0 ? (
+          <p>
+            {category === "Todos"
+              ? "Nenhum conteúdo disponível nesta seção."
+              : "Nenhum conteúdo encontrado nesta categoria."}
+          </p>
+        ) : (
+          <div className="course-list">
+            {filtered.map(material => (
+              <CourseRow
+                key={material.id}
+                course={material}
+                onOpen={() => onOpen(material)}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+
+function CourseRow({ course, onOpen }) {
+  const typeIcon =
+    course.type === "PDF" ? (
+      <FileText size={14} />
+    ) : course.type === "Vídeo" ? (
+      <Video size={14} />
+    ) : (
+      <Image size={14} />
+    );
+
+  return (
+    <button className="course-row" onClick={onOpen}>
+      <img src={course.image} alt="" />
+
+      <div className="course-info">
+        <h3>{course.title}</h3>
+
+        <p>{course.desc}</p>
+
+        <div className="meta">
+          <span>
+            {typeIcon} {course.type}
+          </span>
+
+          <span>{course.meta}</span>
+        </div>
+      </div>
+
+      <ArrowRight size={18} />
+    </button>
+  );
+}
+
+
+
+function ContentPage({ course, go }) {
+  const [videoUrl, setVideoUrl] = useState("");
+  const [loadingVideo, setLoadingVideo] = useState(false);
+  const [videoError, setVideoError] = useState("");
+
+  useEffect(() => {
+    if (course.type !== "Vídeo") {
+      setVideoUrl("");
+      setVideoError("");
+      return;
+    }
+
+    let active = true;
+
+    const authorizeVideo = async () => {
+      try {
+        setLoadingVideo(true);
+        setVideoError("");
+        setVideoUrl("");
+
+        const data = await apiRequest(
+          `/materiais/${course.id}/video/autorizar/`
+        );
+
+        if (active) {
+          const url = `${course.fileUrl}?token=${encodeURIComponent(data.video_token)}`;
+          setVideoUrl(url);
+        }
+      } catch (error) {
+        if (active) {
+          setVideoError(error.message);
+        }
+      } finally {
+        if (active) {
+          setLoadingVideo(false);
+        }
+      }
+    };
+
+    authorizeVideo();
+
+    return () => {
+      active = false;
+    };
+  }, [course.id, course.type, course.fileUrl]);
+
+  return (
+    <div className="container content-page">
+      <button
+        className="back-button"
+        onClick={() => go("courses")}
+      >
+        <ArrowLeft size={16} /> Voltar
+      </button>
+
+      <section className="content-card">
+        <h1 className="content-page-title">
+          {course.title}
+        </h1>
+
+        <div className="content-viewer">
+          {course.type === "PDF" && (
+            <>
+              <iframe
+                className="content-pdf"
+                src={course.fileUrl}
+                title={course.title}
+              />
+
+              <a
+                className="primary"
+                href={course.fileUrl}
+                download={course.fileName || "documento.pdf"}
+              >
+                <Download size={17} /> Baixar PDF
+              </a>
+            </>
+          )}
+
+          {course.type === "Vídeo" && (
+            <>
+              {loadingVideo && <p>Preparando vídeo...</p>}
+
+              {videoError && (
+                <p className="login-error">{videoError}</p>
+              )}
+
+              {videoUrl && (
+                <video
+                  className="content-video"
+                  src={videoUrl}
+                  controls
+                  preload="metadata"
+                >
+                  Seu navegador não suporta a reprodução de vídeos.
+                </video>
+              )}
+            </>
+          )}
+
+          {course.type === "Imagem" && (
+            <img
+              className="content-image"
+              src={course.fileUrl}
+              alt={course.title}
+            />
+          )}
         </div>
       </section>
     </div>
   );
 }
 
-function CourseRow({ course, onOpen }) {
+
+function ForumPage({ churchContext }) {
+  const [showNew, setShowNew] = useState(false);
+  const [posts, setPosts] = useState([]);
+  const [selectedPost, setSelectedPost] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [commentError, setCommentError] = useState("");
+  const [newComment, setNewComment] = useState("");
+  const [sendingComment, setSendingComment] = useState(false);
+  const [showCommentForm, setShowCommentForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [newTitle, setNewTitle] = useState("");
+  const [newContent, setNewContent] = useState("");
+  const [newCategory, setNewCategory] = useState("duvidas");
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState("");
+  const [likingPost, setLikingPost] = useState(false);
+  const [likeError, setLikeError] = useState("");
+
+
+  useEffect(() => {
+    let active = true;
+
+    const loadPosts = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const endpoint = churchContext?.id
+          ? `/forum/publicacoes/?tlc_id=${churchContext.id}`
+          : "/forum/publicacoes/";
+
+        const data = await apiRequest(endpoint);
+
+        if (active) {
+          setPosts(data);
+        }
+      } catch (error) {
+        if (active) {
+          setError(error.message);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadPosts();
+
+    return () => {
+      active = false;
+    };
+  }, [churchContext?.id]);
+
+  useEffect(() => {
+    if (!selectedPost) {
+      setComments([]);
+      return;
+    }
+
+    let active = true;
+
+    const loadComments = async () => {
+      try {
+        setLoadingComments(true);
+        setCommentError("");
+
+        const endpoint = churchContext?.id
+          ? `/forum/publicacoes/${selectedPost.id}/comentarios/?tlc_id=${churchContext.id}`
+          : `/forum/publicacoes/${selectedPost.id}/comentarios/`;
+
+        const data = await apiRequest(endpoint);
+
+        if (active) {
+          setComments(data);
+        }
+      } catch (error) {
+        if (active) {
+          setCommentError(error.message);
+        }
+      } finally {
+        if (active) {
+          setLoadingComments(false);
+        }
+      }
+    };
+
+    loadComments();
+
+    return () => {
+      active = false;
+    };
+  }, [selectedPost?.id, churchContext?.id]);
+
+
+  const handlePublish = async () => {
+    if (!newTitle.trim() || !newContent.trim()) {
+      setPublishError("Preencha o título e o conteúdo da publicação.");
+      return;
+    }
+
+    try {
+      setPublishing(true);
+      setPublishError("");
+
+      const endpoint = churchContext?.id
+        ? `/forum/publicacoes/?tlc_id=${churchContext.id}`
+        : "/forum/publicacoes/";
+
+      const newPost = await apiRequest(endpoint, {
+        method: "POST",
+        body: JSON.stringify({
+          title: newTitle,
+          content: newContent,
+          category: newCategory,
+        }),
+      });
+
+      setPosts((currentPosts) => [newPost, ...currentPosts]);
+
+      setNewTitle("");
+      setNewContent("");
+      setNewCategory("duvidas");
+      setShowNew(false);
+    } catch (error) {
+      setPublishError(error.message);
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleSendComment = async () => {
+    if (!newComment.trim()) {
+      return;
+    }
+
+    try {
+      setSendingComment(true);
+      setCommentError("");
+
+      const endpoint = churchContext?.id
+        ? `/forum/publicacoes/${selectedPost.id}/comentarios/?tlc_id=${churchContext.id}`
+        : `/forum/publicacoes/${selectedPost.id}/comentarios/`;
+
+      const comment = await apiRequest(endpoint, {
+        method: "POST",
+        body: JSON.stringify({
+          content: newComment,
+        }),
+      });
+
+      setComments((currentComments) => [...currentComments, comment]);
+      setNewComment("");
+      setShowCommentForm(false);
+
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post.id === selectedPost.id
+            ? {
+              ...post,
+              comments_count: post.comments_count + 1,
+            }
+            : post
+        )
+      );
+
+      setSelectedPost((currentPost) => ({
+        ...currentPost,
+        comments_count: (currentPost.comments_count || 0) + 1,
+      }));
+    } catch (error) {
+      setCommentError(error.message);
+    } finally {
+      setSendingComment(false);
+    }
+  };
+
+  const handleTogglePostLike = async () => {
+    if (!selectedPost || likingPost) return;
+
+    try {
+      setLikingPost(true);
+      setLikeError("");
+
+      const endpoint = churchContext?.id
+        ? `/forum/publicacoes/${selectedPost.id}/curtir/?tlc_id=${churchContext.id}`
+        : `/forum/publicacoes/${selectedPost.id}/curtir/`;
+
+      const result = await apiRequest(endpoint, {
+        method: "POST",
+      });
+
+      setSelectedPost((currentPost) => ({
+        ...currentPost,
+        liked_by_user: result.liked,
+        likes_count: result.likes_count,
+      }));
+
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post.id === selectedPost.id
+            ? {
+              ...post,
+              liked_by_user: result.liked,
+              likes_count: result.likes_count,
+            }
+            : post
+        )
+      );
+
+    } catch (error) {
+      setLikeError(error.message);
+    } finally {
+      setLikingPost(false);
+    }
+  };
+
   return (
-    <button className="course-row" onClick={onOpen}>
-      <img src={course.image} alt="" />
-      <div className="course-info"><h3>{course.title}</h3><p>{course.desc}</p><div className="meta"><span>{course.type === "PDF" ? <FileText size={14} /> : <Video size={14} />} {course.type}</span><span>{course.meta}</span></div></div>
-      <ArrowRight size={18} />
-    </button>
+    <div className="container">
+      {selectedPost && (
+        <div className="forum-detail">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setSelectedPost(null)}
+          >
+            ← Voltar ao fórum
+          </button>
+
+          <div className="forum-detail-card">
+            <div className="forum-detail-author">
+              <span className="topic-avatar">
+                {selectedPost.author.profile_image ? (
+                  <img
+                    src={selectedPost.author.profile_image}
+                    alt={`Foto de ${selectedPost.author.name}`}
+                  />
+                ) : (
+                  getInitials(selectedPost.author.name)
+                )}
+              </span>
+
+              <div>
+                <b>{selectedPost.author.name}</b>
+                <small>
+                  {new Date(selectedPost.created_at).toLocaleDateString("pt-BR")}
+                </small>
+              </div>
+            </div>
+
+            <h2>{selectedPost.title}</h2>
+
+            <p>{selectedPost.content}</p>
+
+            <div className="forum-post-actions">
+              <button
+                type="button"
+                className={`forum-action-button ${selectedPost.liked_by_user ? "liked" : ""}`}
+                aria-label={selectedPost.liked_by_user ? "Descurtir publicação" : "Curtir publicação"}
+                title={selectedPost.liked_by_user ? "Descurtir" : "Curtir"}
+                onClick={handleTogglePostLike}
+                disabled={likingPost}
+              >
+                <Heart
+                  size={21}
+                  fill={selectedPost.liked_by_user ? "currentColor" : "none"}
+                />
+                <span>{selectedPost.likes_count || 0}</span>
+              </button>
+
+              <button
+                type="button"
+                className="forum-action-button"
+                aria-label="Comentar na publicação"
+                title="Comentar"
+                onClick={() => {
+                  setShowCommentForm(!showCommentForm);
+                  setCommentError("");
+                }}
+              >
+                <MessageCircle size={21} />
+                <span>{selectedPost.comments_count || 0}</span>
+              </button>
+            </div>
+            {likeError && (
+              <p className="login-error">{likeError}</p>
+            )}
+          </div>
+
+          <div className="forum-detail-card forum-comments">
+            <h3>Comentários ({comments.length})</h3>
+
+            {loadingComments ? (
+              <p>Carregando comentários...</p>
+            ) : commentError ? (
+              <p className="login-error">{commentError}</p>
+            ) : comments.length === 0 ? (
+              <p className="forum-empty-comments">
+                Ainda não há comentários. Seja o(a) primeiro(a) a participar!
+              </p>
+            ) : (
+              <div className="forum-comment-list">
+                {comments.map((comment) => (
+                  <div className="forum-comment" key={comment.id}>
+                    <div className="forum-detail-author">
+                      <span className="topic-avatar">
+                        {comment.author.profile_image ? (
+                          <img
+                            src={comment.author.profile_image}
+                            alt={`Foto de ${comment.author.name}`}
+                          />
+                        ) : (
+                          getInitials(comment.author.name)
+                        )}
+                      </span>
+
+                      <div>
+                        <b>{comment.author.name}</b>
+                        <small>
+                          {new Date(comment.created_at).toLocaleDateString("pt-BR")}
+                        </small>
+                      </div>
+                    </div>
+
+                    <p>{comment.content}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {showCommentForm && (
+              <div className="modal-backdrop">
+                <div className="modal forum-comment-modal">
+                  <div className="modal-head">
+                    <h2>Novo comentário</h2>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCommentForm(false);
+                        setNewComment("");
+                        setCommentError("");
+                      }}
+                    >
+                      <X />
+                    </button>
+                  </div>
+
+                  <textarea
+                    className="plain-input"
+                    placeholder="Escreva seu comentário..."
+                    rows="5"
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                  />
+
+                  {commentError && (
+                    <p className="login-error">{commentError}</p>
+                  )}
+
+                  <div className="forum-comment-form-actions">
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => {
+                        setShowCommentForm(false);
+                        setNewComment("");
+                        setCommentError("");
+                      }}
+                    >
+                      Cancelar
+                    </button>
+
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={handleSendComment}
+                      disabled={sendingComment || !newComment.trim()}
+                    >
+                      {sendingComment ? "Enviando..." : "Comentar"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )
+      }
+
+      {
+        !selectedPost && (
+          <>
+            <div className="forum-head">
+              <div>
+                <h1>Fórum</h1>
+                <p>
+                  Troque ideias, tire dúvidas e compartilhe experiências com outros participantes.
+                </p>
+              </div>
+
+              <button className="primary" onClick={() => setShowNew(true)}>
+                <Plus size={17} /> Novo tópico
+              </button>
+            </div>
+
+            <div className="tabs">
+              <button className="active">Todos</button>
+              <button>Dúvidas</button>
+              <button>Compartilhamentos</button>
+              <button>Discussões</button>
+            </div>
+
+            {loading ? (
+              <p>Carregando publicações...</p>
+            ) : error ? (
+              <p className="login-error">{error}</p>
+            ) : posts.length === 0 ? (
+              <div className="empty-state">
+                <b>Nenhuma publicação ainda</b>
+                <span>
+                  Seja o primeiro(a) a iniciar uma conversa nesta Igreja!
+                </span>
+              </div>
+            ) : (
+              <div className="topic-list">
+                {posts.map((post) => (
+                  <button
+                    className="topic"
+                    key={post.id}
+                    type="button"
+                    onClick={() => setSelectedPost(post)}
+                  >
+                    <span className="topic-avatar">
+                      {post.author.profile_image ? (
+                        <img
+                          src={post.author.profile_image}
+                          alt={`Foto de ${post.author.name}`}
+                        />
+                      ) : (
+                        getInitials(post.author.name)
+                      )}
+                    </span>
+
+                    <span>
+                      <b>{post.title}</b>
+                      <small>
+                        {post.author.name} · {new Date(post.created_at).toLocaleDateString("pt-BR")} · {post.comments_count} respostas
+                      </small>
+                    </span>
+
+                    <ArrowRight size={17} />
+                  </button>
+                ))}
+              </div>
+
+            )}
+
+
+            {showNew && (
+              <div className="modal-backdrop">
+                <div className="modal church-content-modal">
+                  <div className="modal-head">
+                    <h2>Novo tópico</h2>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowNew(false)}
+                    >
+                      <X />
+                    </button>
+                  </div>
+
+                  <div className="form-grid">
+                    <label>
+                      Título
+                      <input
+                        className="plain-input"
+                        placeholder="Título do tópico"
+                        value={newTitle}
+                        onChange={(e) => setNewTitle(e.target.value)}
+                        maxLength={200}
+                      />
+                    </label>
+
+                    <label>
+                      Conteúdo
+                      <textarea
+                        className="plain-input"
+                        placeholder="Escreva sua mensagem..."
+                        rows="5"
+                        value={newContent}
+                        onChange={(e) => setNewContent(e.target.value)}
+                      />
+                    </label>
+
+                    <label>
+                      Categoria
+                      <select
+                        className="plain-input"
+                        value={newCategory}
+                        onChange={(e) => setNewCategory(e.target.value)}
+                      >
+                        <option value="duvidas">Dúvidas</option>
+                        <option value="compartilhamentos">Compartilhamentos</option>
+                        <option value="discussoes">Discussões</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  {publishError && (
+                    <p className="login-error">{publishError}</p>
+                  )}
+
+                  <button
+                    className="primary full"
+                    type="button"
+                    onClick={handlePublish}
+                    disabled={publishing}
+                  >
+                    {publishing ? "Publicando..." : "Publicar tópico"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )
+      }
+    </div >
   );
 }
 
-function ContentPage({ course, go }) {
+function ProfilePage({ memberData, setMemberData }) {
+  const initials = getInitials(memberData?.full_name);
+  const formatPhone = (value) => {
+    const digits = value.replace(/\D/g, "").slice(0, 11);
+
+    if (digits.length > 7) {
+      return digits.replace(
+        /^(\d{2})(\d{5})(\d{0,4}).*/,
+        "($1) $2-$3"
+      );
+    }
+
+    if (digits.length > 2) {
+      return digits.replace(
+        /^(\d{2})(\d{0,5})/,
+        "($1) $2"
+      );
+    }
+
+    if (digits.length > 0) {
+      return `(${digits}`;
+    }
+
+    return "";
+  };
+
+  const [fullName, setFullName] = useState(memberData?.full_name || "");
+  const [email, setEmail] = useState(memberData?.email || "");
+  const [phone, setPhone] = useState(formatPhone(memberData?.phone || ""));
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const handlePhotoChange = async (event) => {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append("profile_image", file);
+
+    try {
+      const data = await apiRequest("/perfil/", {
+        method: "PATCH",
+        body: formData,
+      });
+
+      setMemberData((current) => ({
+        ...current,
+        ...data,
+      }));
+    } catch (error) {
+      alert(error.message);
+    }
+
+    event.target.value = "";
+  };
+
+  const handleRemovePhoto = async () => {
+    try {
+      await apiRequest("/perfil/", {
+        method: "DELETE",
+      });
+
+      setMemberData((current) => ({
+        ...current,
+        profile_image: null,
+      }));
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  const handleSaveProfile = async (event) => {
+    event.preventDefault();
+
+    try {
+      const data = await apiRequest("/perfil/", {
+        method: "PATCH",
+        body: JSON.stringify({
+          full_name: fullName,
+          email: email,
+          phone: phone,
+        }),
+      });
+
+      setMemberData((current) => ({
+        ...current,
+        ...data,
+      }));
+
+      alert("Dados atualizados com sucesso!");
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  const handleChangePassword = async (event) => {
+    event.preventDefault();
+
+    if (newPassword !== confirmPassword) {
+      alert("A confirmação da nova senha não corresponde.");
+      return;
+    }
+
+    try {
+      await apiRequest("/alterar-senha/", {
+        method: "POST",
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+        }),
+      });
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+
+      alert("Senha alterada com sucesso!");
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
   return (
-    <div className="container">
-      <button className="back-button" onClick={() => go("courses")}><ArrowLeft size={16} /> Voltar</button>
-      <section className="content-card">
-        <div className="content-cover"><img src={course.image} alt="" /><div className="cover-title">{course.title}</div></div>
-        <div className="content-detail"><h1>{course.title}</h1><p>{course.desc}</p><div className="badges"><span><FileText size={14} /> {course.type}</span><span>{course.meta}</span></div><button className="primary">{course.type === "PDF" ? <><Download size={17} /> Baixar PDF</> : <><PlayCircle size={17} /> Assistir vídeo</>}</button></div>
-      </section>
-      <h2 className="subheading">Conteúdos relacionados</h2>
-      <div className="related">
-        <button><PlayCircle size={25} /><span><b>Vídeo: Introdução ao {course.title}</b><small>12 min</small></span><ArrowRight size={16} /></button>
-        <button><PlayCircle size={25} /><span><b>Quiz: O que você aprendeu?</b><small>10 perguntas</small></span><ArrowRight size={16} /></button>
+    <div className="container narrow">
+      <div className="profile-card">
+        <div className="profile-avatar">
+          {memberData?.profile_image ? (
+            <img
+              src={memberData.profile_image}
+              alt="Foto de perfil"
+            />
+          ) : (
+            initials
+          )}
+        </div>
+
+        <label className="profile-photo-button">
+          {memberData?.profile_image ? "Trocar foto" : "Adicionar foto"}
+
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoChange}
+            hidden
+          />
+        </label>
+
+        {memberData?.profile_image && (
+          <button
+            className="profile-remove-photo"
+            onClick={handleRemovePhoto}
+            type="button"
+          >
+            Remover foto
+          </button>
+        )}
+
+        <h1>{memberData?.full_name || "Membro"}</h1>
+
+        <p>Participante · Movimento TLC</p>
+
+        <form onSubmit={handleSaveProfile} className="profile-form">
+          <h2>Dados da conta</h2>
+
+          <label>Nome completo</label>
+          <input
+            type="text"
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
+            required
+          />
+
+          <label>E-mail</label>
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+
+          <label>Celular</label>
+          <input
+            type="tel"
+            inputMode="numeric"
+            maxLength={15}
+            value={phone}
+            onChange={(event) => setPhone(formatPhone(event.target.value))}
+          />
+
+          <button type="submit">
+            Salvar alterações
+          </button>
+        </form>
+
+        <form onSubmit={handleChangePassword} className="profile-form">
+          <h2>Alterar senha</h2>
+
+          <label>Senha atual</label>
+          <input
+            type="password"
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            required
+          />
+
+          <label>Nova senha</label>
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            minLength={8}
+            required
+          />
+
+          <label>Confirmar nova senha</label>
+          <input
+            type="password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            minLength={8}
+            required
+          />
+
+          <button type="submit">
+            Alterar senha
+          </button>
+        </form>
       </div>
     </div>
   );
 }
 
-function ForumPage() {
-  const [showNew, setShowNew] = useState(false);
-  return (
-    <div className="container">
-      <div className="forum-head"><div><h1>Fórum</h1><p>Troque ideias, tire dúvidas e compartilhe experiências com outros participantes.</p></div><button className="primary" onClick={() => setShowNew(true)}><Plus size={17} /> Novo tópico</button></div>
-      <div className="tabs"><button className="active">Todos</button><button>Dúvidas</button><button>Compartilhamentos</button><button>Discussões</button></div>
-      <div className="topic-list">{mockTopics.map(([initials, title, name, time, replies]) => <button className="topic" key={title}><span className="topic-avatar">{initials}</span><span><b>{title}</b><small>{name} · {time} · {replies}</small></span><ArrowRight size={17} /></button>)}</div>
-      {showNew && <Modal title="Novo tópico" onClose={() => setShowNew(false)}><input className="plain-input" placeholder="Título do tópico" /><textarea className="plain-input" placeholder="Escreva sua mensagem..." rows="5" /><button className="primary full" onClick={() => setShowNew(false)}>Publicar tópico</button></Modal>}
-    </div>
-  );
-}
 
-function ProfilePage() {
-  return <div className="container narrow"><div className="profile-card"><div className="profile-avatar">JS</div><h1>João Silva</h1><p>Participante · Movimento TLC</p><div className="profile-actions"><button><Settings size={17} /> Configurações</button><button><ShieldCheck size={17} /> Privacidade e segurança</button></div></div></div>;
+function getInitials(fullName = "") {
+  const ignoredWords = ["de", "da", "do", "das", "dos", "e"];
+
+  const names = fullName
+    .trim()
+    .split(/\s+/)
+    .filter((name) => !ignoredWords.includes(name.toLowerCase()));
+
+  if (names.length === 0) return "?";
+
+  const firstInitial = names[0][0];
+  const lastInitial = names.length > 1 ? names[names.length - 1][0] : "";
+
+  return `${firstInitial}${lastInitial}`.toUpperCase();
 }
 
 function Stat({ icon, label, value }) {
@@ -2798,42 +3993,115 @@ function Stat({ icon, label, value }) {
 }
 
 
-function Members() {
-  const members = [
-    ["AM", "Ana Martins", "ana@email.com", "82%"],
-    ["RC", "Rafael Costa", "rafael@email.com", "67%"],
-    ["LS", "Larissa Silva", "larissa@email.com", "54%"],
-    ["ET", "Eduardo Teles", "eduardo@email.com", "91%"],
-  ];
+
+function Members({ churchContext }) {
+  const [members, setMembers] = useState([]);
+  const [search, setSearch] = useState("");
+  const [loadingMembers, setLoadingMembers] = useState(true);
+  const [membersError, setMembersError] = useState("");
+
+  useEffect(() => {
+    const loadMembers = async () => {
+      try {
+        setMembersError("");
+
+        const endpoint = churchContext?.id
+          ? `/membros/igreja/?tlc_id=${churchContext.id}`
+          : "/membros/igreja/";
+
+        const data = await apiRequest(endpoint);
+        setMembers(data);
+      } catch (error) {
+        setMembersError(error.message);
+      } finally {
+        setLoadingMembers(false);
+      }
+    };
+
+    loadMembers();
+  }, [churchContext?.id]);
+
+  const filteredMembers = members.filter(member =>
+    member.full_name.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <div className="panel">
       <div className="panel-title">
         <div>
           <h2>Participantes</h2>
-          <p>Membros vinculados à igreja</p>
+          <p>
+            Membros vinculados à igreja · {members.length} participantes
+          </p>
         </div>
-        <button className="primary">
-          <Plus size={16} />
-          Adicionar
-        </button>
       </div>
 
-      <div className="members">
-        {members.map((m) => (
-          <div className="member" key={m[1]}>
-            <span className="topic-avatar">{m[0]}</span>
-            <span>
-              <b>{m[1]}</b>
-              <small>{m[2]}</small>
-            </span>
-            <strong>{m[3]}</strong>
-          </div>
-        ))}
+      <div className="search-box member-search">
+        <Search size={17} />
+        <input
+          type="text"
+          placeholder="Pesquisar participante pelo nome..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
       </div>
+
+      {loadingMembers ? (
+        <p>Carregando participantes...</p>
+      ) : membersError ? (
+        <p className="login-error">{membersError}</p>
+      ) : filteredMembers.length === 0 ? (
+        <div className="empty-state">
+          <Users size={28} />
+          <b>
+            {members.length === 0
+              ? "Nenhum participante cadastrado"
+              : "Nenhum participante encontrado"}
+          </b>
+          <span>
+            {members.length === 0
+              ? "Os membros que se cadastrarem nesta Igreja aparecerão aqui."
+              : "Tente pesquisar usando outro nome."}
+          </span>
+        </div>
+      ) : (
+        <div className="members">
+          {filteredMembers.map(member => {
+            const initials = member.full_name
+              .split(" ")
+              .filter(Boolean)
+              .slice(0, 2)
+              .map(name => name[0])
+              .join("")
+              .toUpperCase();
+
+            return (
+              <div className="member" key={member.id}>
+                <span className="topic-avatar">
+                  {member.profile_image ? (
+                    <img
+                      src={member.profile_image}
+                      alt={`Foto de ${member.full_name}`}
+                    />
+                  ) : (
+                    initials
+                  )}
+                </span>
+
+                <div className="member-info">
+                  <b>{member.full_name}</b>
+                  <small>{member.email}</small>
+                  <small>{member.phone || "Telefone não informado"}</small>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
+
 
 
 function ChurchSiteManager({ siteInfo, onSave }) {
@@ -2938,11 +4206,11 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers, churchContext,
   const [loadingContents, setLoadingContents] = useState(true);
   const [editing, setEditing] = useState(null);
   const churchQuery = churchContext?.id
-  ? `?tlc_id=${churchContext.id}`
-  : "";
+    ? `?tlc_id=${churchContext.id}`
+    : "";
   const siteStorageKey = churchContext?.id
-  ? `tlc_church_site_${churchContext.id}`
-  : "tlc_church_site";
+    ? `tlc_church_site_${churchContext.id}`
+    : "tlc_church_site";
 
   useEffect(() => {
     const loadDashboardData = async () => {
@@ -3155,9 +4423,9 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers, churchContext,
               onClick={onBackToSuperAdmin}
             >
               ← Voltar ao SuperADM
-           </button>
-         )}
-       </div>
+            </button>
+          )}
+        </div>
 
         <nav>
           <button className={tab === "overview" ? "active" : ""} onClick={() => setTab("overview")}>Dashboard</button>
@@ -3263,7 +4531,7 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers, churchContext,
             </>
           )}
 
-          {tab === "members" && <Members />}
+          {tab === "members" && <Members churchContext={churchContext} />}
 
           {tab === "courses" && (
             previewing ? (
