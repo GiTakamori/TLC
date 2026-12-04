@@ -224,13 +224,26 @@ def verify_session(request):
             status=status.HTTP_200_OK,
         )
 
-    admin_profile = AdminProfile.objects.filter(user=request.user).first()
+    admin_profile = (
+    AdminProfile.objects.select_related("tlc")
+    .filter(user=request.user)
+    .first()
+)
 
     if admin_profile is not None:
         return Response(
-            {"role": "admin", "user_id": request.user.id},
-            status=status.HTTP_200_OK,
-        )
+            {
+                "role": "admin",
+                "user_id": request.user.id,
+                "admin": {
+                    "id": admin_profile.id,
+                    "email": request.user.email,
+                    "tlc_id": admin_profile.tlc_id,
+                    "tlc_name": admin_profile.tlc.name,
+                },
+            },
+        status=status.HTTP_200_OK,
+    )
 
     member_profile = MemberProfile.objects.filter(user=request.user).first()
 
@@ -452,6 +465,63 @@ def list_church_members(request):
 
     return Response(data, status=status.HTTP_200_OK)
 
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def change_member_password(request, member_id):
+    admin_profile = getattr(request.user, "admin_profile", None)
+
+    if admin_profile is None:
+        return Response(
+            {"error": "Apenas o ADM da Igreja pode alterar senhas de membros."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    new_password = request.data.get("new_password", "")
+    confirm_password = request.data.get("confirm_password", "")
+
+    if not isinstance(new_password, str) or not isinstance(confirm_password, str):
+        return Response(
+            {"error": "Informe as duas senhas corretamente."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if not new_password or not confirm_password:
+        return Response(
+            {"error": "Preencha os dois campos de senha."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if new_password != confirm_password:
+        return Response(
+            {"error": "As senhas não coincidem."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if len(new_password) < 8:
+        return Response(
+            {"error": "A senha deve ter pelo menos 8 caracteres."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    member = MemberProfile.objects.filter(
+        pk=member_id,
+        tlc=admin_profile.tlc,
+    ).select_related("user").first()
+
+    if member is None:
+        return Response(
+            {"error": "Membro não encontrado nesta Igreja."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    member.user.set_password(new_password)
+    member.user.save(update_fields=["password"])
+
+    return Response(
+        {"message": "Senha do membro alterada com sucesso."},
+        status=status.HTTP_200_OK,
+    )
+
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
@@ -494,6 +564,71 @@ def change_password(request):
 
     return Response(
         {"message": "Senha alterada com sucesso."},
+        status=status.HTTP_200_OK,
+    )
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def admin_change_member_password(request, member_id):
+    admin_profile = getattr(request.user, "admin_profile", None)
+
+    if admin_profile is None:
+        return Response(
+            {"error": "Apenas o ADM da Igreja pode alterar senhas de membros."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if not admin_profile.tlc_id:
+        return Response(
+            {"error": "Este administrador não está vinculado a uma Igreja."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    member = (
+        MemberProfile.objects
+        .filter(pk=member_id, tlc_id=admin_profile.tlc_id)
+        .select_related("user")
+        .first()
+    )
+
+    if member is None:
+        return Response(
+            {"error": "Membro não encontrado nesta Igreja."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    new_password = request.data.get("new_password", "")
+    confirm_password = request.data.get("confirm_password", "")
+
+    if not isinstance(new_password, str) or not isinstance(confirm_password, str):
+        return Response(
+            {"error": "Informe as duas senhas corretamente."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if not new_password or not confirm_password:
+        return Response(
+            {"error": "Preencha os dois campos de senha."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if new_password != confirm_password:
+        return Response(
+            {"error": "As senhas informadas não coincidem."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if len(new_password) < 8:
+        return Response(
+            {"error": "A nova senha deve ter pelo menos 8 caracteres."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    member.user.set_password(new_password)
+    member.user.save(update_fields=["password"])
+
+    return Response(
+        {"message": "Senha do membro alterada com sucesso."},
         status=status.HTTP_200_OK,
     )
 
@@ -1048,7 +1183,7 @@ def superadmin_dashboard_stats(request):
 
     return Response(
         {
-            "members_count": MemberProfile.objects.count(),
+            "members_count": MemberProfile.objects.filter(tlc__isnull=False).count(),
             "churches_count": TLCUnit.objects.count(),
             "materials_count": Material.objects.filter(kind="material").count(),
             "courses_count": Material.objects.filter(kind="curso").count(),
@@ -1261,6 +1396,129 @@ def toggle_superadmin_status(request, pk):
         },
         status=status.HTTP_200_OK,
     )
+
+
+
+@api_view(["DELETE"])
+@permission_classes([IsAuthenticated])
+def delete_superadmin(request, pk):
+    if not is_superadmin(request.user):
+        return Response(
+            {"error": "Apenas o SuperADM pode excluir estas contas."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    profile = (
+        SuperAdminProfile.objects
+        .select_related("user")
+        .filter(pk=pk)
+        .first()
+    )
+
+    if profile is None:
+        return Response(
+            {"error": "Conta de SuperADM não encontrada."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    user = profile.user
+
+    # Impede que o usuário exclua a própria conta.
+    if user.id == request.user.id:
+        return Response(
+            {"error": "Você não pode excluir sua própria conta."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    # Exige a confirmação exata do nome cadastrado.
+    confirmation_name = request.data.get("confirmation_name")
+
+    if not isinstance(confirmation_name, str) or confirmation_name != user.first_name:
+        return Response(
+            {"error": "O nome de confirmação não corresponde ao nome cadastrado."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    # Impede a exclusão do último SuperADM ativo.
+    if user.is_active:
+        active_superadmins = SuperAdminProfile.objects.filter(
+            user__is_active=True
+        ).count()
+
+        if active_superadmins <= 1:
+            return Response(
+                {"error": "Não é possível excluir o último SuperADM ativo."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    try:
+        with transaction.atomic():
+            # Comentários genéricos escritos por este SuperADM.
+            authored_comments = ContentComment.objects.filter(
+                author=user
+            )
+            authored_comment_ids = list(
+                authored_comments.values_list("id", flat=True)
+            )
+
+            comment_type = get_content_type_for_object(ContentComment)
+
+            if authored_comment_ids:
+                ContentLike.objects.filter(
+                    target_content_type=comment_type,
+                    target_object_id__in=authored_comment_ids,
+                ).delete()
+
+            # Publicações escritas por este SuperADM.
+            authored_posts = ForumPost.objects.filter(author=user)
+            post_ids = list(authored_posts.values_list("id", flat=True))
+
+            post_type = get_content_type_for_object(ForumPost)
+
+            # Comentários genéricos vinculados às publicações.
+            post_comments = ContentComment.objects.filter(
+                target_content_type=post_type,
+                target_object_id__in=post_ids,
+            )
+
+            post_comment_ids = list(
+                post_comments.values_list("id", flat=True)
+            )
+
+            all_comment_ids = set(
+                authored_comment_ids + post_comment_ids
+            )
+
+            if all_comment_ids:
+                ContentLike.objects.filter(
+                    target_content_type=comment_type,
+                    target_object_id__in=all_comment_ids,
+                ).delete()
+
+            post_comments.delete()
+
+            # Curtidas genéricas nas próprias publicações.
+            if post_ids:
+                ContentLike.objects.filter(
+                    target_content_type=post_type,
+                    target_object_id__in=post_ids,
+                ).delete()
+
+            # Exclui a conta e seus relacionamentos tradicionais.
+            Token.objects.filter(user=user).delete()
+            user.delete()
+
+        return Response(
+            {"message": "Conta de SuperADM e suas interações excluídas com sucesso."},
+            status=status.HTTP_200_OK,
+        )
+
+    except Exception:
+        return Response(
+            {"error": "Não foi possível excluir a conta de SuperADM."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
 
 
 def get_tlc_for_admin_request(request):
@@ -1600,7 +1858,7 @@ def manage_igrejas(request):
         )
 
 
-@api_view(["PATCH"])
+@api_view(["PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
 def manage_igreja_detail(request, igreja_id):
     if not is_superadmin(request.user):
@@ -1617,6 +1875,146 @@ def manage_igreja_detail(request, igreja_id):
         id=igreja_id,
     )
 
+    # EXCLUSÃO DA IGREJA
+    if request.method == "DELETE":
+        confirmation_name = request.data.get("confirmation_name")
+
+        if (
+            not isinstance(confirmation_name, str)
+            or confirmation_name != igreja.name
+        ):
+            return Response(
+                {"error": "O nome de confirmação não corresponde ao nome da Igreja."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            with transaction.atomic():
+                # Identifica as contas vinculadas à Igreja.
+                member_profiles = MemberProfile.objects.filter(tlc=igreja)
+                admin_profiles = AdminProfile.objects.filter(tlc=igreja)
+
+                user_ids = list(
+                    member_profiles.values_list("user_id", flat=True)
+                )
+                user_ids += list(
+                    admin_profiles.values_list("user_id", flat=True)
+                )
+                user_ids = list(set(user_ids))
+
+                # Identifica publicações e materiais da Igreja.
+                posts = ForumPost.objects.filter(tlc=igreja)
+                post_ids = list(posts.values_list("id", flat=True))
+
+                categories = Category.objects.filter(tlc=igreja)
+                materials = Material.objects.filter(category__in=categories)
+                material_ids = list(materials.values_list("id", flat=True))
+
+                post_type = get_content_type_for_object(ForumPost)
+                material_type = get_content_type_for_object(Material)
+                comment_type = get_content_type_for_object(ContentComment)
+
+                # Comentários escritos pelas contas da Igreja ou vinculados
+                # às publicações e aos materiais que serão excluídos.
+                comments = ContentComment.objects.filter(author_id__in=user_ids)
+
+                comments = comments | ContentComment.objects.filter(
+                    target_content_type=post_type,
+                    target_object_id__in=post_ids,
+                )
+
+                comments = comments | ContentComment.objects.filter(
+                    target_content_type=material_type,
+                    target_object_id__in=material_ids,
+                )
+
+                comment_ids = list(
+                    comments.values_list("id", flat=True).distinct()
+                )
+
+                # Remove curtidas desses comentários antes de excluí-los.
+                if comment_ids:
+                    ContentLike.objects.filter(
+                        target_content_type=comment_type,
+                        target_object_id__in=comment_ids,
+                    ).delete()
+
+                comments.delete()
+
+                # Remove curtidas diretamente nas publicações e materiais.
+                if post_ids:
+                    ContentLike.objects.filter(
+                        target_content_type=post_type,
+                        target_object_id__in=post_ids,
+                    ).delete()
+
+                if material_ids:
+                    ContentLike.objects.filter(
+                        target_content_type=material_type,
+                        target_object_id__in=material_ids,
+                    ).delete()
+
+                # Guarda os arquivos para excluí-los após a transação.
+                files_to_delete = []
+
+                for material in materials:
+                    for field_name in ("file", "cover_image"):
+                        arquivo = getattr(material, field_name, None)
+
+                        if arquivo and arquivo.name:
+                            files_to_delete.append(
+                                (arquivo.storage, arquivo.name)
+                            )
+
+                for profile in member_profiles:
+                    imagem = getattr(profile, "profile_image", None)
+
+                    if imagem and imagem.name:
+                        files_to_delete.append(
+                            (imagem.storage, imagem.name)
+                        )
+
+                # Remove os dados que possuem vínculos protegidos com a Igreja.
+                posts.delete()
+                materials.delete()
+                categories.delete()
+
+                member_profiles.delete()
+                admin_profiles.delete()
+
+                # Remove tokens e contas dos membros e administradores.
+                if user_ids:
+                    Token.objects.filter(user_id__in=user_ids).delete()
+                    User.objects.filter(id__in=user_ids).delete()
+
+                # Por último, remove o cadastro da Igreja.
+                igreja.delete()
+
+                # Só exclui os arquivos físicos se a transação for confirmada.
+                def excluir_arquivo(storage, nome):
+                    try:
+                        storage.delete(nome)
+                    except Exception:
+                        pass
+
+                for storage, nome in files_to_delete:
+                    transaction.on_commit(
+                        lambda storage=storage, nome=nome:
+                            excluir_arquivo(storage, nome)
+                    )
+
+            return Response(
+                {"message": "Igreja e todos os dados vinculados foram excluídos com sucesso."},
+                status=status.HTTP_200_OK,
+            )
+
+        except Exception as error:
+            return Response(
+                {"error": f"Não foi possível excluir a Igreja: {str(error)}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    # EDIÇÃO DA IGREJA — comportamento existente
     serializer = TLCUnitManagementSerializer(
         igreja,
         data=request.data,
@@ -1658,7 +2056,6 @@ def manage_igreja_detail(request, igreja_id):
                 usuario.save()
 
         resposta = TLCUnitManagementSerializer(igreja)
-
         return Response(resposta.data)
 
     except AdminProfile.DoesNotExist:

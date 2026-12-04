@@ -7,7 +7,9 @@ from .views import (
     logout_member,
     member_profile,
     list_church_members,
+    change_member_password,
     change_password,
+    admin_change_member_password,
     manage_categories,
     manage_materials,
     list_recent_member_materials,
@@ -30,6 +32,7 @@ from .views import (
     create_superadmin,
     list_superadmins,
     update_superadmin,
+    delete_superadmin,
     toggle_superadmin_status,
     manage_forum_posts,
     manage_forum_post_detail,
@@ -51,6 +54,8 @@ urlpatterns = [
     path("logout/", logout_member, name="logout_member"),
     path("perfil/", member_profile, name="member_profile"),
     path("membros/igreja/", list_church_members, name="list_church_members"),
+    path("membros/<int:member_id>/alterar-senha/", change_member_password, name="change_member_password"),
+    path("membros/<int:member_id>/alterar-senha/", admin_change_member_password, name="admin_change_member_password"),
     path("alterar-senha/", change_password, name="change_password"),
     path("categorias/", manage_categories, name="manage_categories"),
     path("categorias/membro/", list_member_categories, name="list_member_categories"),
@@ -64,6 +69,7 @@ urlpatterns = [
     path("superadmin/contas/", create_superadmin, name="create_superadmin"),
     path("superadmin/contas/listar/", list_superadmins, name="list_superadmins"),
     path("superadmin/contas/<int:pk>/", update_superadmin, name="update_superadmin"),
+    path("superadmin/contas/<int:pk>/excluir/", delete_superadmin, name="delete_superadmin"),
     path("superadmin/contas/<int:pk>/status/", toggle_superadmin_status, name="toggle_superadmin_status"),
     # Hierarquia - SuperADM
     path("hierarquia/regionais/", manage_regionais, name="manage_regionais"),
@@ -80,19 +86,18 @@ urlpatterns = [
     path("igrejas/", manage_igrejas, name="manage_igrejas"),
     path("igrejas/<int:igreja_id>/", manage_igreja_detail, name="manage_igreja_detail"),
 
-    # Fórum
    # Fórum
-path("forum/publicacoes/", manage_forum_posts, name="manage_forum_posts"),
-path("forum/publicacoes/<int:post_id>/", manage_forum_post_detail, name="manage_forum_post_detail"),
-path("forum/publicacoes/<int:post_id>/comentarios/", manage_forum_comments, name="manage_forum_comments"),
-path("forum/publicacoes/<int:post_id>/curtir/", toggle_forum_post_like, name="toggle_forum_post_like"),
-path("forum/comentarios/<int:comment_id>/curtir/", toggle_forum_comment_like, name="toggle_forum_comment_like"),
-path("forum/comentarios/<int:comment_id>/", manage_forum_comment_detail, name="manage_forum_comment_detail"),
+   path("forum/publicacoes/", manage_forum_posts, name="manage_forum_posts"),
+   path("forum/publicacoes/<int:post_id>/", manage_forum_post_detail, name="manage_forum_post_detail"),
+   path("forum/publicacoes/<int:post_id>/comentarios/", manage_forum_comments, name="manage_forum_comments"),
+   path("forum/publicacoes/<int:post_id>/curtir/", toggle_forum_post_like, name="toggle_forum_post_like"),
+   path("forum/comentarios/<int:comment_id>/curtir/", toggle_forum_comment_like, name="toggle_forum_comment_like"),
+   path("forum/comentarios/<int:comment_id>/", manage_forum_comment_detail, name="manage_forum_comment_detail"),
 
-# Materiais
-path("materiais/<int:material_id>/curtir/", toggle_material_like, name="toggle_material_like"),
-path("materiais/<int:material_id>/comentarios/", manage_material_comments, name="manage_material_comments"),
-path("materiais/comentarios/<int:comment_id>/curtir/", toggle_material_comment_like, name="toggle_material_comment_like"),
-path("materiais/comentarios/<int:comment_id>/", manage_material_comment_detail, name="manage_material_comment_detail"),
-path("materiais/<int:material_id>/visualizar/", register_material_view, name="register_material_view"),
+   # Materiais
+   path("materiais/<int:material_id>/curtir/", toggle_material_like, name="toggle_material_like"),
+   path("materiais/<int:material_id>/comentarios/", manage_material_comments, name="manage_material_comments"),
+   path("materiais/comentarios/<int:comment_id>/curtir/", toggle_material_comment_like, name="toggle_material_comment_like"),
+   path("materiais/comentarios/<int:comment_id>/", manage_material_comment_detail, name="manage_material_comment_detail"),
+   path("materiais/<int:material_id>/visualizar/", register_material_view, name="register_material_view"),
 ]

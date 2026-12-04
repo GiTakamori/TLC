@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  ArrowLeft, ArrowRight, Bell, BookOpen, Building2, CheckCircle2,
+  ArrowLeft, ArrowRight, BookOpen, Building2, CheckCircle2,
   ChevronRight, CircleUserRound, Download, Eye, FileText, Home,
   Image, LockKeyhole, LogOut, Menu, MessageCircle, PlayCircle, Plus,
   Search, Settings, ShieldCheck, Users, Video, X, Heart, Pencil, Trash2,
@@ -92,6 +92,8 @@ function mapMaterial(item) {
         ? `/api/materiais/${item.id}/video/`
         : mediaUrl(item.file),
     published: item.is_published,
+    views: item.views || 0,
+    created_at: item.created_at,
     likes_count: item.likes_count || 0,
     liked_by_user: item.liked_by_user || false,
     comments_count: item.comments_count || 0,
@@ -138,6 +140,10 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
   const [editingSuperAdmin, setEditingSuperAdmin] = useState(null);
   const [savingEditSuperAdmin, setSavingEditSuperAdmin] = useState(false);
   const [editSuperAdminError, setEditSuperAdminError] = useState("");
+  // Exclusão de conta SuperADM
+  const [showDeleteSuperAdminConfirm, setShowDeleteSuperAdminConfirm] = useState(false);
+  const [deleteSuperAdminConfirmation, setDeleteSuperAdminConfirmation] = useState("");
+  const [deletingSuperAdmin, setDeletingSuperAdmin] = useState(false);
 
   const [editSuperAdminForm, setEditSuperAdminForm] = useState({
     name: "",
@@ -155,6 +161,11 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
   const [loadingChurches, setLoadingChurches] = useState(false);
   const [churchError, setChurchError] = useState("");
   const [churchSuccess, setChurchSuccess] = useState("");
+
+  // Exclusão de Igreja
+  const [showDeleteChurchConfirm, setShowDeleteChurchConfirm] = useState(false);
+  const [deleteChurchConfirmation, setDeleteChurchConfirmation] = useState("");
+  const [deletingChurch, setDeletingChurch] = useState(false);
 
   // Cadastro de nova Igreja
   const [showChurchForm, setShowChurchForm] = useState(false);
@@ -561,6 +572,48 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
     }
   }
 
+  // Exclui uma conta SuperADM após confirmação pelo nome
+  async function excluirSuperAdmin() {
+    if (!editingSuperAdmin) return;
+
+    if (deleteSuperAdminConfirmation !== editingSuperAdmin.name) {
+      setEditSuperAdminError(
+        "O nome digitado não corresponde ao nome desta conta."
+      );
+      return;
+    }
+
+    setDeletingSuperAdmin(true);
+    setEditSuperAdminError("");
+
+    try {
+      await apiRequest(
+        `/superadmin/contas/${editingSuperAdmin.id}/excluir/`,
+        {
+          method: "DELETE",
+          body: JSON.stringify({
+            confirmation_name: deleteSuperAdminConfirmation,
+          }),
+        }
+      );
+
+      setSuperAdmins((previous) =>
+        previous.filter((admin) => admin.id !== editingSuperAdmin.id)
+      );
+
+      setShowDeleteSuperAdminConfirm(false);
+      setDeleteSuperAdminConfirmation("");
+      setShowEditSuperAdmin(false);
+      setEditingSuperAdmin(null);
+      setEditSuperAdminError("");
+      setSuperAdminsError("");
+    } catch (error) {
+      setEditSuperAdminError(error.message);
+    } finally {
+      setDeletingSuperAdmin(false);
+    }
+  }
+
   // Solicita confirmação para alterar o status de uma conta SuperADM
   function confirmarAlteracaoStatusSuperAdmin(admin) {
     setAdminStatusTarget(admin);
@@ -770,6 +823,47 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
       setChurchError(error.message);
     } finally {
       setSavingChurch(false);
+    }
+  }
+
+  // Exclui uma Igreja após confirmação pelo nome
+  async function excluirIgreja() {
+    if (!selectedChurch) return;
+
+    if (deleteChurchConfirmation !== selectedChurch.name) {
+      setChurchError(
+        "O nome digitado não corresponde ao nome desta Igreja."
+      );
+      return;
+    }
+
+    setDeletingChurch(true);
+    setChurchError("");
+    setChurchSuccess("");
+
+    try {
+      await apiRequest(`/igrejas/${selectedChurch.id}/`, {
+        method: "DELETE",
+        body: JSON.stringify({
+          confirmation_name: deleteChurchConfirmation,
+        }),
+      });
+
+      setIgrejas((previous) =>
+        previous.filter((igreja) => igreja.id !== selectedChurch.id)
+      );
+
+      setSelectedChurch(null);
+      setShowDeleteChurchConfirm(false);
+      setDeleteChurchConfirmation("");
+      setEditingChurch(false);
+      setShowChurchEditModal(false);
+      setChurchError("");
+      setChurchSuccess("");
+    } catch (error) {
+      setChurchError(error.message);
+    } finally {
+      setDeletingChurch(false);
     }
   }
 
@@ -2055,6 +2149,8 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
                           setShowChurchEditModal(false);
                           setChurchSuccess("");
                           setChurchError("");
+                          setShowDeleteChurchConfirm(false);
+                          setDeleteChurchConfirmation("");
                         }}
                       >
                         Fechar
@@ -2063,6 +2159,71 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
 
                     {churchSuccess && (
                       <p style={{ color: "#236b35" }}>{churchSuccess}</p>
+                    )}
+
+                    {churchError && (
+                      <p style={{ color: "#b42318" }}>{churchError}</p>
+                    )}
+
+                    {showDeleteChurchConfirm && (
+                      <div
+                        style={{
+                          marginTop: "18px",
+                          padding: "16px",
+                          border: "1px solid #dc2626",
+                          borderRadius: "8px",
+                        }}
+                      >
+                        <h3>Confirmar exclusão</h3>
+
+                        <p>
+                          Esta ação é permanente. A Igreja {selectedChurch.name}, suas
+                          contas de membros e administradores, conteúdos e publicações
+                          relacionadas serão excluídos.
+                        </p>
+
+                        <p>
+                          Para continuar, digite exatamente o nome da Igreja:
+                          <strong> {selectedChurch.name}</strong>
+                        </p>
+
+                        <input
+                          type="text"
+                          value={deleteChurchConfirmation}
+                          onChange={(event) =>
+                            setDeleteChurchConfirmation(event.target.value)
+                          }
+                          placeholder="Digite o nome para confirmar"
+                          autoComplete="off"
+                        />
+
+                        <div style={{ display: "flex", gap: "10px", marginTop: "12px" }}>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => {
+                              setShowDeleteChurchConfirm(false);
+                              setDeleteChurchConfirmation("");
+                              setChurchError("");
+                            }}
+                            disabled={deletingChurch}
+                          >
+                            Voltar
+                          </button>
+
+                          <button
+                            type="button"
+                            className="primary"
+                            onClick={excluirIgreja}
+                            disabled={
+                              deletingChurch ||
+                              deleteChurchConfirmation !== selectedChurch.name
+                            }
+                          >
+                            {deletingChurch ? "Excluindo..." : "Confirmar exclusão"}
+                          </button>
+                        </div>
+                      </div>
                     )}
 
                     <p style={mutedTextStyle}>
@@ -2104,11 +2265,30 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
                       <button
                         className="secondary"
                         type="button"
+                        style={{
+                          color: "#dc2626",
+                          borderColor: "#dc2626",
+                        }}
+                        onClick={() => {
+                          setShowDeleteChurchConfirm(true);
+                          setDeleteChurchConfirmation("");
+                          setChurchError("");
+                        }}
+                        disabled={deletingChurch}
+                      >
+                        Excluir Igreja
+                      </button>
+
+                      <button
+                        className="secondary"
+                        type="button"
                         onClick={() => {
                           setSelectedChurch(null);
                           setEditingChurch(false);
                           setChurchSuccess("");
                           setChurchError("");
+                          setShowDeleteChurchConfirm(false);
+                          setDeleteChurchConfirmation("");
                         }}
                       >
                         Fechar detalhes
@@ -3294,6 +3474,8 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
                         setShowEditSuperAdmin(false);
                         setEditingSuperAdmin(null);
                         setEditSuperAdminError("");
+                        setShowDeleteSuperAdminConfirm(false);
+                        setDeleteSuperAdminConfirmation("");
                       }}
                       aria-label="Fechar"
                     >
@@ -3386,7 +3568,87 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
                       </p>
                     )}
 
+                    {showDeleteSuperAdminConfirm && (
+                      <div
+                        style={{
+                          marginTop: "18px",
+                          padding: "16px",
+                          border: "1px solid #dc2626",
+                          borderRadius: "8px",
+                        }}
+                      >
+                        <h3>Confirmar exclusão</h3>
+
+                        <p>
+                          Esta ação é permanente. A conta de {editingSuperAdmin?.name} e
+                          suas publicações e comentários serão excluídos.
+                        </p>
+
+                        <p>
+                          Para continuar, digite exatamente o nome da conta:
+                          <strong> {editingSuperAdmin?.name}</strong>
+                        </p>
+
+                        <input
+                          type="text"
+                          value={deleteSuperAdminConfirmation}
+                          onChange={(event) =>
+                            setDeleteSuperAdminConfirmation(event.target.value)
+                          }
+                          placeholder="Digite o nome para confirmar"
+                          autoComplete="off"
+                        />
+
+                        <div style={{ display: "flex", gap: "10px", marginTop: "12px" }}>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => {
+                              setShowDeleteSuperAdminConfirm(false);
+                              setDeleteSuperAdminConfirmation("");
+                              setEditSuperAdminError("");
+                            }}
+                            disabled={deletingSuperAdmin}
+                          >
+                            Voltar
+                          </button>
+
+                          <button
+                            type="button"
+                            className="primary"
+                            onClick={excluirSuperAdmin}
+                            disabled={
+                              deletingSuperAdmin ||
+                              deleteSuperAdminConfirmation !== editingSuperAdmin?.name
+                            }
+                          >
+                            {deletingSuperAdmin ? "Excluindo..." : "Confirmar exclusão"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="superadmin-edit-footer">
+                      {!editingSuperAdmin?.is_current_user && (
+                        <button
+                          type="button"
+                          className="secondary"
+                          style={{
+                            marginRight: "auto",
+                            color: "#dc2626",
+                            borderColor: "#dc2626",
+                          }}
+                          onClick={() => {
+                            setShowDeleteSuperAdminConfirm(true);
+                            setDeleteSuperAdminConfirmation("");
+                            setEditSuperAdminError("");
+                          }}
+                          disabled={deletingSuperAdmin}
+                        >
+                          Excluir conta
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         className="secondary"
@@ -3394,6 +3656,8 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
                           setShowEditSuperAdmin(false);
                           setEditingSuperAdmin(null);
                           setEditSuperAdminError("");
+                          setShowDeleteSuperAdminConfirm(false);
+                          setDeleteSuperAdminConfirmation("");
                         }}
                       >
                         Cancelar
@@ -3412,94 +3676,99 @@ function SuperAdminDashboard({ onLogout, onOpenChurch }) {
                   </form>
                 </div>
               </div>
-            )}
+            )
+            }
 
             {/* Modal de confirmação de alteração de status */}
-            {adminStatusTarget && (
-              <div className="modal-backdrop">
-                <div className="modal">
-                  <div className="modal-head">
-                    <h2>
+            {
+              adminStatusTarget && (
+                <div className="modal-backdrop">
+                  <div className="modal">
+                    <div className="modal-head">
+                      <h2>
+                        {adminStatusTarget.is_active
+                          ? "Desabilitar SuperADM"
+                          : "Reativar SuperADM"}
+                      </h2>
+
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => setAdminStatusTarget(null)}
+                        disabled={changingAdminStatus}
+                      >
+                        Fechar
+                      </button>
+                    </div>
+
+                    <p style={{ marginTop: "15px" }}>
                       {adminStatusTarget.is_active
-                        ? "Desabilitar SuperADM"
-                        : "Reativar SuperADM"}
-                    </h2>
+                        ? `Tem certeza de que deseja desabilitar a conta de ${adminStatusTarget.name}? Ela não poderá mais acessar o sistema.`
+                        : `Deseja reativar a conta de ${adminStatusTarget.name}? Ela poderá voltar a acessar o sistema.`}
+                    </p>
 
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => setAdminStatusTarget(null)}
-                      disabled={changingAdminStatus}
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        gap: "10px",
+                        marginTop: "20px",
+                      }}
                     >
-                      Fechar
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => setAdminStatusTarget(null)}
+                        disabled={changingAdminStatus}
+                      >
+                        Cancelar
+                      </button>
 
-                  <p style={{ marginTop: "15px" }}>
-                    {adminStatusTarget.is_active
-                      ? `Tem certeza de que deseja desabilitar a conta de ${adminStatusTarget.name}? Ela não poderá mais acessar o sistema.`
-                      : `Deseja reativar a conta de ${adminStatusTarget.name}? Ela poderá voltar a acessar o sistema.`}
-                  </p>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "flex-end",
-                      gap: "10px",
-                      marginTop: "20px",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => setAdminStatusTarget(null)}
-                      disabled={changingAdminStatus}
-                    >
-                      Cancelar
-                    </button>
-
-                    <button
-                      type="button"
-                      className="primary"
-                      onClick={alternarStatusSuperAdmin}
-                      disabled={changingAdminStatus}
-                    >
-                      {changingAdminStatus
-                        ? "Aguarde..."
-                        : adminStatusTarget.is_active
-                          ? "Desabilitar conta"
-                          : "Reativar conta"}
-                    </button>
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={alternarStatusSuperAdmin}
+                        disabled={changingAdminStatus}
+                      >
+                        {changingAdminStatus
+                          ? "Aguarde..."
+                          : adminStatusTarget.is_active
+                            ? "Desabilitar conta"
+                            : "Reativar conta"}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )
+            }
 
             {/* Modal de resultado da operação */}
-            {showSuperAdminActionMessage && (
-              <div className="modal-backdrop">
-                <div className="modal">
-                  <div className="modal-head">
-                    <h2>Resultado da operação</h2>
-                  </div>
+            {
+              showSuperAdminActionMessage && (
+                <div className="modal-backdrop">
+                  <div className="modal">
+                    <div className="modal-head">
+                      <h2>Resultado da operação</h2>
+                    </div>
 
-                  <p style={{ marginTop: "15px" }}>
-                    {superAdminActionMessage}
-                  </p>
+                    <p style={{ marginTop: "15px" }}>
+                      {superAdminActionMessage}
+                    </p>
 
-                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "20px" }}>
-                    <button
-                      type="button"
-                      className="primary"
-                      onClick={() => setShowSuperAdminActionMessage(false)}
-                    >
-                      Entendi
-                    </button>
+                    <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "20px" }}>
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => setShowSuperAdminActionMessage(false)}
+                      >
+                        Entendi
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
-          </section>
+              )
+            }
+          </section >
         )}
       </main >
     </div >
@@ -3565,7 +3834,7 @@ function App() {
         setCurrentUserId(data.user_id || null);
         setScreen(nextScreen);
         setSelected(null);
-        setAdminChurch(null);
+        setAdminChurch(data.admin || null);
 
         window.history.replaceState(
           { screen: nextScreen, selected: null },
@@ -3833,6 +4102,7 @@ function Login({ role, setRole, onLogin, go, successMessage }) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   const handleSubmit = async () => {
     setError("");
@@ -3938,9 +4208,15 @@ function Login({ role, setRole, onLogin, go, successMessage }) {
           )}
 
           <div className="login-extra-actions">
-            <button className="link-button" type="button">
-              Esqueceu sua senha?
-            </button>
+            {role === "member" && (
+              <button
+                className="link-button"
+                type="button"
+                onClick={() => setShowForgotPassword(true)}
+              >
+                Esqueceu sua senha?
+              </button>
+            )}
 
             <button
               className="link-button"
@@ -3966,14 +4242,48 @@ function Login({ role, setRole, onLogin, go, successMessage }) {
               Criar uma conta
             </button>
           )}
+          {showForgotPassword && (
+            <div className="modal-backdrop">
+              <div className="modal">
+                <div className="modal-head">
+                  <h2>Esqueceu sua senha?</h2>
 
+                  <button
+                    className="secondary"
+                    type="button"
+                    onClick={() => setShowForgotPassword(false)}
+                  >
+                    Fechar
+                  </button>
+                </div>
 
+                <p>
+                  Não se preocupe! Para recuperar seu acesso, entre em
+                  contato com o administrador da sua Igreja.
+                </p>
+
+                <p>
+                  O responsável poderá definir uma nova senha para sua
+                  conta pela área de participantes da plataforma.
+                </p>
+
+                <div className="modal-actions">
+                  <button
+                    className="primary"
+                    type="button"
+                    onClick={() => setShowForgotPassword(false)}
+                  >
+                    Entendi
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </form>
       </div>
     </div>
   );
 }
-
 
 function CreditsPage({ onBack }) {
   return (
@@ -3992,10 +4302,9 @@ function CreditsPage({ onBack }) {
 
           <h1>Movimento do TLC</h1>
           <h2>Treinamento de Liderança Cristã</h2>
-          <p>Projeto acadêmico</p>
         </div>
 
-        <div className="credits-section">
+        <div className="credits-section credits-group">
           <h3>Desenvolvimento</h3>
           <ul>
             <li>Giovanni Gabriel Angelico</li>
@@ -4007,16 +4316,16 @@ function CreditsPage({ onBack }) {
         <div className="credits-section">
           <h3>Professor</h3>
           <ul>
-            <li>Elvio Silva</li>
+            <li>Prof . Dr. Elvio Gilberto da Silva</li>
           </ul>
         </div>
 
-        <div className="credits-section">
+        <div className="credits-section credits-group">
           <h3>Orientadores</h3>
           <ul>
             <li>Profa. Camila Pellizon Floret</li>
             <li>Luiz Guilherme Tiritan Martins</li>
-            <li>Prof. Luis Felipe Grael Tinós</li>
+            <li>Prof. Luis Filipe Grael Tinós</li>
             <li>Pedro Guermandi Bressan</li>
             <li>Yago da Silva Leme</li>
           </ul>
@@ -4081,52 +4390,48 @@ function Register({ onBack, onRegister }) {
 
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
-    if (!form.title.trim()) {
-      setFormFeedback({
-        show: true,
-        type: "error",
-        message: "Digite um título para o conteúdo.",
-      });
+    if (!fullName.trim()) {
+      setError("Digite seu nome completo.");
       return;
     }
 
-    if (!form.category) {
-      setFormFeedback({
-        show: true,
-        type: "error",
-        message: "Selecione uma categoria.",
-      });
+    if (!selectedTlcId) {
+      setError("Selecione uma Igreja / TLC da lista.");
       return;
     }
 
-    if (initial.id && form.type !== initial.type && !form.file) {
-      setFormFeedback({
-        show: true,
-        type: "error",
-        message: "Selecione um novo arquivo para alterar o tipo do conteúdo.",
-      });
+    if (password.length < 8) {
+      setError("A senha deve ter pelo menos 8 caracteres.");
       return;
     }
 
-    if (!initial.id && !form.file) {
-      setFormFeedback({
-        show: true,
-        type: "error",
-        message: "Selecione um arquivo para cadastrar o conteúdo.",
-      });
+    if (password !== confirmPassword) {
+      setError("As senhas não coincidem.");
       return;
     }
 
-    onSave({
-      ...form,
-      id: initial.id,
-      title: form.title.trim(),
-      desc: form.desc.trim(),
-    });
+    setSubmitting(true);
+
+    try {
+      await onRegister({
+        full_name: fullName.trim(),
+        email: email.trim(),
+        phone,
+        password,
+        tlc_id: Number(selectedTlcId),
+      });
+    } catch (err) {
+      setError(err.message || "Não foi possível criar a conta.");
+    } finally {
+      setSubmitting(false);
+    }
   };
+
 
   return (
     <main className="register-page">
@@ -4280,23 +4585,27 @@ function Shell({ screen, go, onLogout, memberData, role, isSuperAdmin, adminChur
 }
 
 
+
 function HomePage({ go, churchContext }) {
-  const [recentMaterials, setRecentMaterials] = useState([]);
+  const [allMaterials, setAllMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const loadRecentMaterials = async () => {
+    const loadMaterials = async () => {
       try {
+        setLoading(true);
         setError("");
 
         const churchQuery = churchContext?.id
           ? `?tlc_id=${churchContext.id}`
           : "";
 
-        const data = await apiRequest(`/materiais/recentes/${churchQuery}`);
+        const data = await apiRequest(
+          `/materiais/membro/${churchQuery}`
+        );
 
-        setRecentMaterials(data.map(mapMaterial));
+        setAllMaterials(data.map(mapMaterial));
       } catch (error) {
         setError(error.message);
       } finally {
@@ -4304,8 +4613,55 @@ function HomePage({ go, churchContext }) {
       }
     };
 
-    loadRecentMaterials();
-  }, []);
+    loadMaterials();
+  }, [churchContext?.id]);
+
+  const recentMaterials = [...allMaterials]
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() -
+        new Date(a.created_at).getTime()
+    )
+    .slice(0, 5);
+
+  const mostViewedMaterials = [...allMaterials].sort(
+    (a, b) =>
+      b.views - a.views ||
+      new Date(b.created_at).getTime() -
+      new Date(a.created_at).getTime()
+  );
+
+  const mostLikedMaterials = [...allMaterials].sort(
+    (a, b) =>
+      b.likes_count - a.likes_count ||
+      new Date(b.created_at).getTime() -
+      new Date(a.created_at).getTime()
+  );
+
+  const renderMaterials = (materials, { showViews = false, showLikes = false } = {}) => (
+    materials.length === 0 ? (
+      <div className="empty-state">
+        <BookOpen size={28} />
+        <b>Nenhum conteúdo publicado ainda</b>
+        <span>
+          Quando sua Igreja publicar novos materiais ou cursos,
+          eles aparecerão aqui.
+        </span>
+      </div>
+    ) : (
+      <div className="course-list" style={{ marginTop: 14 }}>
+        {materials.map(material => (
+          <CourseRow
+            key={material.id}
+            course={material}
+            onOpen={() => go("content", material)}
+            showViews={showViews}
+            showLikes={showLikes}
+          />
+        ))}
+      </div>
+    )
+  );
 
   return (
     <div className="container">
@@ -4327,42 +4683,52 @@ function HomePage({ go, churchContext }) {
         <div className="hero-art">✦</div>
       </section>
 
-      <section style={{ marginTop: 28 }}>
-        <div className="section-title">
-          <h2>Conteúdos recentes</h2>
-          <button onClick={() => go("courses")}>
-            Ver todos <ChevronRight size={15} />
-          </button>
-        </div>
+      {loading ? (
+        <p style={{ marginTop: 28 }}>Carregando conteúdos...</p>
+      ) : error ? (
+        <p className="login-error" style={{ marginTop: 28 }}>
+          {error}
+        </p>
+      ) : (
+        <>
+          <section style={{ marginTop: 28 }}>
+            <div className="section-title">
+              <h2>Conteúdos recentes</h2>
+              <button onClick={() => go("courses")}>
+                Ver todos <ChevronRight size={15} />
+              </button>
+            </div>
 
-        {loading ? (
-          <p>Carregando conteúdos...</p>
-        ) : error ? (
-          <p className="login-error">{error}</p>
-        ) : recentMaterials.length === 0 ? (
-          <div className="empty-state">
-            <BookOpen size={28} />
-            <b>Nenhum conteúdo publicado ainda</b>
-            <span>
-              Quando sua Igreja publicar novos materiais ou cursos,
-              eles aparecerão aqui.
-            </span>
-          </div>
-        ) : (
-          <div className="course-list" style={{ marginTop: 14 }}>
-            {recentMaterials.map(material => (
-              <CourseRow
-                key={material.id}
-                course={material}
-                onOpen={() => go("content", material)}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+            {renderMaterials(recentMaterials)}
+          </section>
+
+          <section style={{ marginTop: 32 }}>
+            <div className="section-title">
+              <h2>Mais visualizados</h2>
+            </div>
+
+            <div className="home-ranked-panel">
+              <div className="home-ranked-list">
+                {renderMaterials(mostViewedMaterials, { showViews: true })}
+              </div>
+            </div>
+          </section>
+
+          <section style={{ marginTop: 32 }}>
+            <div className="section-title">
+              <h2>Mais curtidos</h2>
+            </div>
+
+            <div className="home-ranked-list">
+              {renderMaterials(mostLikedMaterials, { showLikes: true })}
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }
+
 
 
 function SearchBox({ placeholder }) {
@@ -4486,7 +4852,7 @@ function CoursesPage({ onOpen, materialsOnly = false, churchContext }) {
 }
 
 
-function CourseRow({ course, onOpen }) {
+function CourseRow({ course, onOpen, showViews = false, showLikes = false }) {
   const typeIcon =
     course.type === "PDF" ? (
       <FileText size={14} />
@@ -4511,6 +4877,20 @@ function CourseRow({ course, onOpen }) {
           </span>
 
           <span>{course.meta}</span>
+
+          {showViews && (
+            <span className="course-interaction-count">
+              <Eye size={14} />
+              {course.views || 0}
+            </span>
+          )}
+
+          {showLikes && (
+            <span className="course-interaction-count">
+              <Heart size={14} />
+              {course.likes_count || 0}
+            </span>
+          )}
         </div>
       </div>
 
@@ -6779,11 +7159,18 @@ function Stat({ icon, label, value }) {
 
 
 
+
 function Members({ churchContext }) {
   const [members, setMembers] = useState([]);
   const [search, setSearch] = useState("");
   const [loadingMembers, setLoadingMembers] = useState(true);
   const [membersError, setMembersError] = useState("");
+  const [selectedMember, setSelectedMember] = useState(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [membersMessage, setMembersMessage] = useState("");
 
   useEffect(() => {
     const loadMembers = async () => {
@@ -6810,6 +7197,70 @@ function Members({ churchContext }) {
     member.full_name.toLowerCase().includes(search.toLowerCase())
   );
 
+  const openPasswordModal = (member) => {
+    setSelectedMember(member);
+    setNewPassword("");
+    setConfirmPassword("");
+    setPasswordError("");
+    setMembersMessage("");
+  };
+
+  const closePasswordModal = () => {
+    if (passwordSaving) return;
+
+    setSelectedMember(null);
+    setNewPassword("");
+    setConfirmPassword("");
+    setPasswordError("");
+  };
+
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+    setPasswordError("");
+
+    if (!newPassword || !confirmPassword) {
+      setPasswordError("Preencha os dois campos de senha.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError("As senhas não coincidem.");
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setPasswordError("A senha deve ter pelo menos 8 caracteres.");
+      return;
+    }
+
+    try {
+      setPasswordSaving(true);
+
+      await apiRequest(
+        `/membros/${selectedMember.id}/alterar-senha/`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            new_password: newPassword,
+            confirm_password: confirmPassword,
+          }),
+        }
+      );
+
+      setMembersMessage(
+        `Senha de ${selectedMember.full_name} alterada com sucesso.`
+      );
+
+      setSelectedMember(null);
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error) {
+      setPasswordError(error.message);
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
   return (
     <div className="panel">
       <div className="panel-title">
@@ -6820,6 +7271,10 @@ function Members({ churchContext }) {
           </p>
         </div>
       </div>
+
+      {membersMessage && (
+        <p className="success-message">{membersMessage}</p>
+      )}
 
       <div className="search-box member-search">
         <Search size={17} />
@@ -6878,14 +7333,94 @@ function Members({ churchContext }) {
                   <small>{member.email}</small>
                   <small>{member.phone || "Telefone não informado"}</small>
                 </div>
+
+                <button
+                  className="secondary"
+                  type="button"
+                  onClick={() => openPasswordModal(member)}
+                >
+                  Alterar senha
+                </button>
               </div>
             );
           })}
         </div>
       )}
+
+      {selectedMember && (
+        <div className="modal-backdrop">
+          <div className="modal">
+            <div className="modal-head">
+              <div>
+                <h2>Alterar senha</h2>
+                <p>{selectedMember.full_name}</p>
+              </div>
+
+              <button
+                className="secondary"
+                type="button"
+                onClick={closePasswordModal}
+                disabled={passwordSaving}
+              >
+                Fechar
+              </button>
+            </div>
+
+            <form onSubmit={handlePasswordSubmit}>
+              <label>
+                Nova senha
+                <input
+                  className="plain-input"
+                  type="text"
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  autoComplete="off"
+                  disabled={passwordSaving}
+                />
+              </label>
+
+              <label>
+                Confirmar nova senha
+                <input
+                  className="plain-input"
+                  type="text"
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  autoComplete="off"
+                  disabled={passwordSaving}
+                />
+              </label>
+
+              {passwordError && (
+                <p className="login-error">{passwordError}</p>
+              )}
+
+              <div className="modal-actions">
+                <button
+                  className="secondary"
+                  type="button"
+                  onClick={closePasswordModal}
+                  disabled={passwordSaving}
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  className="primary"
+                  type="submit"
+                  disabled={passwordSaving}
+                >
+                  {passwordSaving ? "Salvando..." : "Salvar nova senha"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
 
 
 
@@ -7290,7 +7825,6 @@ function ChurchDashboard({ onLogout, onOpenCourse, onOpenMembers, churchContext,
         </nav>
 
         <div className="top-actions">
-          <Bell size={19} />
           <button className="avatar">IG</button>
           <button className="logout-mini" onClick={onLogout}>
             <LogOut size={16} />

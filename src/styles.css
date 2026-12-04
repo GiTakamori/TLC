@@ -366,6 +366,28 @@ button {
   gap: 10px
 }
 
+.home-ranked-list {
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.home-ranked-panel {
+  margin-top: 14px;
+  padding: 14px;
+  background: #e3e8ee;
+  border: 1px solid #d5dde6;
+  border-radius: 12px;
+}
+
+.course-interaction-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #526b83;
+  font-weight: 600;
+}
+
 .course-row {
   width: 100%;
   display: flex;
@@ -2955,7 +2977,24 @@ button {
 .credits-section li {
   color: #34495e;
   font-size: 17px;
+  font-weight: 600;
   line-height: 1.9;
+}
+
+.credits-section:not(:nth-of-type(2)) ul {
+  background: #f3f7fb;
+  border-left: 4px solid #0a5596;
+  border-radius: 8px;
+  padding: 12px 22px;
+  margin-top: 12px;
+}
+
+.credits-group ul {
+  background: #f3f7fb;
+  border-left: 4px solid #0a5596;
+  border-radius: 8px;
+  padding: 12px 22px;
+  margin-top: 12px;
 }
 
 @media (max-width: 600px) {

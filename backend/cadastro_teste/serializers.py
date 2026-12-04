@@ -91,6 +91,7 @@ class MaterialSerializer(serializers.ModelSerializer):
             "kind",
             "cover_image",
             "is_published",
+            "views",
             "created_at",
             "updated_at",
         ]
