@@ -65,6 +65,7 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "name",
+            "kind",
             "created_at",
         ]
         read_only_fields = ["id", "created_at"]
@@ -98,6 +99,27 @@ class MaterialSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def validate(self, attrs):
+        category = attrs.get(
+            "category",
+            getattr(self.instance, "category", None),
+        )
+
+        kind = attrs.get(
+            "kind",
+            getattr(self.instance, "kind", "material"),
+        )
+
+        if category and category.kind != kind:
+            raise serializers.ValidationError({
+                "category": (
+                    "A categoria selecionada não corresponde "
+                    "ao tipo deste conteúdo."
+                )
+            })
+
+        return attrs
 
 
 class RegionalSerializer(serializers.ModelSerializer):

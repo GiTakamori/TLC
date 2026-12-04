@@ -1,6 +1,8 @@
 
 from django.conf import settings
 from django.db import models
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
 
 
 class Regional(models.Model):
@@ -150,6 +152,19 @@ class Category(models.Model):
         max_length=100,
         verbose_name="Nome da categoria",
     )
+    
+    CONTENT_TYPES = [
+        ("material", "Material"),
+        ("curso", "Curso"),
+    ]
+
+    kind = models.CharField(
+        max_length=10,
+        choices=CONTENT_TYPES,
+        default="material",
+        verbose_name="Tipo de conteúdo",
+    )
+
     tlc = models.ForeignKey(
         TLCUnit,
         on_delete=models.PROTECT,
@@ -165,8 +180,8 @@ class Category(models.Model):
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(
-                fields=["name", "tlc"],
-                name="unique_category_per_tlc",
+                fields=["name", "tlc", "kind"],
+                name="unique_category_per_tlc_and_kind",
             )
         ]
         verbose_name = "Categoria"
@@ -229,6 +244,10 @@ class Material(models.Model):
     is_published = models.BooleanField(
         default=True,
         verbose_name="Publicado",
+    )
+    views = models.PositiveIntegerField(
+        default=0,
+        verbose_name="Visualizações",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -413,3 +432,86 @@ class CommentLike(models.Model):
         ]
         verbose_name = "Curtida de comentário"
         verbose_name_plural = "Curtidas de comentários"
+
+class ContentComment(models.Model):
+    target_content_type = models.ForeignKey(
+        ContentType,
+        on_delete=models.CASCADE,
+        related_name="content_comments",
+    )
+    target_object_id = models.PositiveBigIntegerField()
+    target = GenericForeignKey(
+        "target_content_type",
+        "target_object_id",
+    )
+
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="content_comments",
+    )
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="replies",
+    )
+    content = models.TextField()
+    is_deleted = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        indexes = [
+            models.Index(
+                fields=["target_content_type", "target_object_id"],
+                name="content_comment_target_idx",
+            )
+        ]
+        verbose_name = "Comentário de conteúdo"
+        verbose_name_plural = "Comentários de conteúdo"
+
+    def __str__(self):
+        return f"Comentário de {self.author.username}"
+
+
+class ContentLike(models.Model):
+    target_content_type = models.ForeignKey(
+        ContentType,
+        on_delete=models.CASCADE,
+        related_name="content_likes",
+    )
+    target_object_id = models.PositiveBigIntegerField()
+    target = GenericForeignKey(
+        "target_content_type",
+        "target_object_id",
+    )
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="content_likes",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "user",
+                    "target_content_type",
+                    "target_object_id",
+                ],
+                name="unique_content_like_per_user",
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=["target_content_type", "target_object_id"],
+                name="content_like_target_idx",
+            )
+        ]
+        verbose_name = "Curtida de conteúdo"
+        verbose_name_plural = "Curtidas de conteúdo"        

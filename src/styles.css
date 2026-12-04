@@ -991,16 +991,42 @@ button {
 
 .modal {
   background: #fff;
-  border-radius: 12px;
-  width: min(500px, 100%);
-  padding: 20px
+  border-radius: 16px;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 26px;
+  box-sizing: border-box;
+  box-shadow: 0 12px 40px rgba(4, 25, 48, 0.18);
+  animation: modalAppear 0.2s ease-out;
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .modal-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 15px
+  gap: 16px;
+  margin-bottom: 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5edf5;
+}
+
+.modal-head h2 {
+  color: #10243e;
+  font-size: 21px;
+  font-weight: 700;
+  margin: 0;
 }
 
 .modal-head h2 {
@@ -2555,4 +2581,523 @@ button {
 
 .forum-action-button.liked {
   color: #e53935;
+}
+
+/* Modal de edição de contas SuperADM */
+.superadmin-edit-backdrop {
+  z-index: 30;
+  background: rgba(4, 25, 48, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+.superadmin-edit-modal {
+  width: min(540px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 20px 60px rgba(4, 25, 48, 0.22);
+  animation: superadminModalEnter 0.2s ease-out;
+}
+
+.superadmin-edit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.superadmin-edit-header h2 {
+  margin: 0;
+  color: #10243e;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.superadmin-edit-header p {
+  margin: 7px 0 0;
+  color: #718096;
+  font-size: 13px;
+}
+
+.superadmin-edit-close {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: #f0f4f8;
+  color: #52657a;
+  font-size: 23px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.superadmin-edit-close:hover {
+  background: #e2eaf2;
+  color: #10243e;
+}
+
+.superadmin-edit-section {
+  padding: 18px;
+  border: 1px solid #e5edf4;
+  border-radius: 12px;
+  background: #fbfdff;
+}
+
+.superadmin-edit-section h3 {
+  margin: 0;
+  color: #173653;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.superadmin-edit-section > p {
+  margin: 5px 0 17px;
+  color: #718096;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.superadmin-edit-fields {
+  display: grid;
+  gap: 15px;
+}
+
+.superadmin-edit-fields label {
+  display: grid;
+  gap: 7px;
+  color: #344b63;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.superadmin-edit-fields input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  padding: 0 12px;
+  border: 1px solid #d7e3ed;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #10243e;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.superadmin-edit-fields input:focus {
+  border-color: #3478b8;
+  box-shadow: 0 0 0 3px rgba(52, 120, 184, 0.12);
+}
+
+.superadmin-edit-fields input::placeholder {
+  color: #a0adba;
+  font-weight: 400;
+}
+
+.superadmin-password-section {
+  margin-top: 15px;
+  background: #f8fafc;
+}
+
+.superadmin-edit-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.superadmin-edit-footer button {
+  min-height: 40px;
+  padding: 0 17px;
+  border-radius: 8px;
+}
+
+@keyframes superadminModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 600px) {
+  .superadmin-edit-backdrop {
+    padding: 12px;
+  }
+
+  .superadmin-edit-modal {
+    padding: 20px;
+    border-radius: 13px;
+  }
+
+  .superadmin-edit-header h2 {
+    font-size: 19px;
+  }
+
+  .superadmin-edit-section {
+    padding: 15px;
+  }
+
+  .superadmin-edit-footer {
+    flex-direction: column-reverse;
+  }
+
+  .superadmin-edit-footer button {
+    width: 100%;
+  }
+}
+
+/* MODAIS EXCLUSIVOS DE IGREJA */
+.church-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 25, 48, 0.55);
+  display: grid;
+  place-items: center;
+  z-index: 20;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.church-modal {
+  background: #fff;
+  border-radius: 16px;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 26px;
+  box-sizing: border-box;
+  box-shadow: 0 12px 40px rgba(4, 25, 48, 0.18);
+  animation: modalAppear 0.2s ease-out;
+}
+
+.church-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5edf5;
+}
+
+.church-modal-head h2 {
+  color: #10243e;
+  font-size: 21px;
+  font-weight: 700;
+  margin: 0;
+}
+
+/* CAMPOS DOS MODAIS DE IGREJA */
+.church-modal label {
+  display: block;
+  color: #243b53;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.church-modal input,
+.church-modal select {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #d5e0eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #243b53;
+  font-size: 14px;
+  box-sizing: border-box;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.church-modal input:focus,
+.church-modal select:focus {
+  outline: none;
+  border-color: #3678b9;
+  box-shadow: 0 0 0 3px rgba(54, 120, 185, 0.12);
+}
+
+.church-modal input::placeholder {
+  color: #94a3b8;
+}
+
+/* RESPONSIVIDADE DOS MODAIS DE IGREJA */
+@media (max-width: 600px) {
+  .church-modal-backdrop {
+    padding: 12px;
+  }
+
+  .church-modal {
+    width: 100%;
+    max-height: calc(100vh - 24px);
+    padding: 20px;
+    border-radius: 12px;
+  }
+
+  .church-modal-head {
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .church-modal-head h2 {
+    font-size: 18px;
+  }
+}
+
+.login-extra-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.login-extra-actions .link-button {
+  margin: 4px 0;
+}
+
+
+/* TELA DE CREDITOS */
+.credits-page {
+  min-height: 100vh;
+  padding: 40px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #edf5fc, #f8fbfe);
+}
+
+.credits-card {
+  width: min(680px, 100%);
+  padding: 40px 40px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 18px 55px rgba(21, 58, 91, .12);
+  position: relative;
+}
+
+.credits-back {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #0a5596;
+  font-size: 13px;
+  margin-bottom: 25px;
+}
+
+.credits-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.credits-logo {
+  width: 600px;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.credits-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid #e5edf5;
+}
+
+.credits-header h1 {
+  font-size: 36px;
+}
+
+.credits-header h2 {
+  font-size: 22px;
+}
+
+.credits-header p {
+  font-size: 15px;
+}
+
+.credits-section {
+  margin-top: 38px;
+  text-align: center;
+}
+
+.credits-section h3 {
+  color: #0a5596;
+  font-size: 21px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e5edf5;
+}
+
+.credits-section ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.credits-section li {
+  color: #34495e;
+  font-size: 17px;
+  line-height: 1.9;
+}
+
+@media (max-width: 600px) {
+  .credits-page {
+    padding: 20px 12px;
+  }
+
+  .credits-card {
+    padding: 26px 22px;
+  }
+
+  .credits-logo {
+    width: 100%;
+    height: auto;
+  }
+}
+
+/* DESCRIÇÃO E INFORMAÇÕES DO CONTEÚDO */
+
+.content-description {
+  color: #526579;
+  font-size: 16px;
+  line-height: 1.7;
+  margin: 12px 0 24px;
+  text-align: left;
+}
+
+.content-additional-info {
+  background: #f3f7fb;
+  border-left: 4px solid #0a5596;
+  border-radius: 8px;
+  padding: 18px 22px;
+  margin: 16px 0 24px;
+}
+
+.content-info-section + .content-info-section {
+  border-top: 1px solid #dce6ef;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+
+.content-info-section h3 {
+  color: #0a5596;
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+
+.content-info-section p {
+  color: #526579;
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+
+  /* Interações dos materiais */
+  .material-comment-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 18px;
+  }
+
+  .material-comment-actions .forum-action-button {
+    display: inline-flex;
+    align-items: center;
+    flex-direction: row;
+    gap: 7px;
+    width: auto;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .material-comment-actions .forum-action-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .material-replies-toggle {
+    display: inline-block;
+    margin: 8px 0 4px 28px;
+    padding: 5px 0;
+    border: none;
+    background: transparent;
+    color: #0b5aa4;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .material-replies {
+    margin: 12px 0 0 24px;
+    padding-left: 16px;
+    border-left: 2px solid #e5edf5;
+  }
+
+  .forum-comment-modal textarea {
+    resize: vertical;
+    min-height: 100px;
+  }
+
+  /* Quebra de linha dos comentários dos materiais */
+.forum-comment > p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  max-width: 100%;
+  line-height: 1.6;
+}
+
+/* Edição de comentários dos materiais */
+.material-comment-edit {
+  width: 100%;
+  margin: 10px 0;
+}
+
+.material-comment-edit textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+  min-height: 80px;
+}
+
+.material-comment-edit-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.material-comment-edit-actions button {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.material-comment-edit-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
