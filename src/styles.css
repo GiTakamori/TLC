@@ -2556,6 +2556,9 @@ button {
 .forum-detail-card > p {
   line-height: 1.7;
   margin-bottom: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  max-width: 100%;
 }
 
 
@@ -3100,4 +3103,42 @@ button {
 .material-comment-edit-actions button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* Cabeçalho da publicação */
+.forum-detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+
+/* Botões do autor */
+.forum-owner-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Quebra de textos grandes */
+.forum-detail-card > p {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 600px) {
+  .forum-detail-header {
+    flex-wrap: wrap;
+  }
+
+  .forum-owner-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }

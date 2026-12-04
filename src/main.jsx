@@ -4,7 +4,7 @@ import {
   ArrowLeft, ArrowRight, Bell, BookOpen, Building2, CheckCircle2,
   ChevronRight, CircleUserRound, Download, Eye, FileText, Home,
   Image, LockKeyhole, LogOut, Menu, MessageCircle, PlayCircle, Plus,
-  Search, Settings, ShieldCheck, Users, Video, X, Heart
+  Search, Settings, ShieldCheck, Users, Video, X, Heart, Pencil, Trash2,
 } from "lucide-react";
 import "./styles.css";
 import simboloTlc from "./assets/simbolo-tlc.webp";
@@ -3812,8 +3812,10 @@ function App() {
       {screen === "forum" && (
         <ForumPage
           churchContext={adminChurch}
+          currentUserId={currentUserId}
         />
       )}
+
       {screen === "profile" && role !== "church" && !isSuperAdmin && (
         <ProfilePage
           memberData={memberData}
@@ -5280,6 +5282,7 @@ function ContentPage({ course, go, churchContext, currentUserId }) {
               </div>
             </div>
           </div>
+
         )}
       </section>
 
@@ -5289,7 +5292,7 @@ function ContentPage({ course, go, churchContext, currentUserId }) {
 
 
 
-function ForumPage({ churchContext }) {
+function ForumPage({ churchContext, currentUserId }) {
   const [showNew, setShowNew] = useState(false);
   const [posts, setPosts] = useState([]);
   const [selectedPost, setSelectedPost] = useState(null);
@@ -5308,7 +5311,39 @@ function ForumPage({ churchContext }) {
   const [publishError, setPublishError] = useState("");
   const [likingPost, setLikingPost] = useState(false);
   const [likeError, setLikeError] = useState("");
+  const [activeCategory, setActiveCategory] = useState("todos");
 
+  const [editingPost, setEditingPost] = useState(false);
+  const [editPostTitle, setEditPostTitle] = useState("");
+  const [editPostContent, setEditPostContent] = useState("");
+  const [editPostCategory, setEditPostCategory] = useState("duvidas");
+  const [savingPostEdit, setSavingPostEdit] = useState(false);
+  const [postEditError, setPostEditError] = useState("");
+  const [deletingPost, setDeletingPost] = useState(false);
+  const [postDeleteError, setPostDeleteError] = useState("");
+  const [showDeletePostConfirm, setShowDeletePostConfirm] = useState(false);
+
+  const [replyingTo, setReplyingTo] = useState(null);
+  const [replyContent, setReplyContent] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
+
+  const [expandedReplies, setExpandedReplies] = useState({});
+
+  const [likingComment, setLikingComment] = useState(null);
+  const [commentLikeError, setCommentLikeError] = useState("");
+
+  const [editingComment, setEditingComment] = useState(null);
+  const [editCommentContent, setEditCommentContent] = useState("");
+  const [savingCommentEdit, setSavingCommentEdit] = useState(false);
+  const [commentEditError, setCommentEditError] = useState("");
+
+  const [deletingComment, setDeletingComment] = useState(null);
+  const [commentToDelete, setCommentToDelete] = useState(null);
+  const [commentDeleteError, setCommentDeleteError] = useState("");
+
+  const filteredPosts = activeCategory === "todos"
+    ? posts
+    : posts.filter((post) => post.category === activeCategory);
 
   useEffect(() => {
     let active = true;
@@ -5468,6 +5503,384 @@ function ForumPage({ churchContext }) {
     }
   };
 
+
+  const handleSendReply = async () => {
+    if (!replyContent.trim() || !replyingTo || sendingReply) return;
+
+    const parentId = replyingTo.id;
+
+    try {
+      setSendingReply(true);
+      setCommentError("");
+
+      const endpoint = churchContext?.id
+        ? `/forum/publicacoes/${selectedPost.id}/comentarios/?tlc_id=${churchContext.id}`
+        : `/forum/publicacoes/${selectedPost.id}/comentarios/`;
+
+      const reply = await apiRequest(endpoint, {
+        method: "POST",
+        body: JSON.stringify({
+          content: replyContent.trim(),
+          parent_id: parentId,
+        }),
+      });
+
+      const addReply = (items) =>
+        items.map((comment) => {
+          if (comment.id === parentId) {
+            return {
+              ...comment,
+              replies: [...(comment.replies || []), reply],
+            };
+          }
+
+          return {
+            ...comment,
+            replies: addReply(comment.replies || []),
+          };
+        });
+
+      setComments((current) => addReply(current));
+
+      setExpandedReplies((current) => ({
+        ...current,
+        [parentId]: true,
+      }));
+
+      setReplyContent("");
+      setReplyingTo(null);
+    } catch (error) {
+      setCommentError(error.message);
+    } finally {
+      setSendingReply(false);
+    }
+  };
+
+  const handleToggleCommentLike = async (commentId) => {
+    if (likingComment !== null) return;
+
+    try {
+      setLikingComment(commentId);
+      setCommentLikeError("");
+
+      const endpoint = churchContext?.id
+        ? `/forum/comentarios/${commentId}/curtir/?tlc_id=${churchContext.id}`
+        : `/forum/comentarios/${commentId}/curtir/`;
+
+      const result = await apiRequest(endpoint, {
+        method: "POST",
+      });
+
+      const updateLike = (items) =>
+        items.map((comment) => {
+          if (comment.id === commentId) {
+            return {
+              ...comment,
+              liked_by_user: result.liked,
+              likes_count: result.likes_count,
+            };
+          }
+
+          return {
+            ...comment,
+            replies: updateLike(comment.replies || []),
+          };
+        });
+
+      setComments((current) => updateLike(current));
+    } catch (error) {
+      setCommentLikeError(error.message);
+    } finally {
+      setLikingComment(null);
+    }
+  };
+
+  const handleSaveCommentEdit = async () => {
+    if (!editingComment || !editCommentContent.trim()) {
+      setCommentEditError("O comentário não pode ficar vazio.");
+      return;
+    }
+
+    try {
+      setSavingCommentEdit(true);
+      setCommentEditError("");
+
+      const endpoint = churchContext?.id
+        ? `/forum/comentarios/${editingComment.id}/?tlc_id=${churchContext.id}`
+        : `/forum/comentarios/${editingComment.id}/`;
+
+      const result = await apiRequest(endpoint, {
+        method: "PATCH",
+        body: JSON.stringify({
+          content: editCommentContent.trim(),
+        }),
+      });
+
+      const updateComment = (items) =>
+        items.map((comment) => {
+          if (comment.id === editingComment.id) {
+            return {
+              ...comment,
+              content: result.content,
+              updated_at: result.updated_at || comment.updated_at,
+            };
+          }
+
+          return {
+            ...comment,
+            replies: updateComment(comment.replies || []),
+          };
+        });
+
+      setComments((current) => updateComment(current));
+      setEditingComment(null);
+      setEditCommentContent("");
+      setCommentEditError("");
+    } catch (error) {
+      setCommentEditError(error.message);
+    } finally {
+      setSavingCommentEdit(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    try {
+      setDeletingComment(commentId);
+      setCommentDeleteError("");
+
+      const endpoint = churchContext?.id
+        ? `/forum/comentarios/${commentId}/?tlc_id=${churchContext.id}`
+        : `/forum/comentarios/${commentId}/`;
+
+      await apiRequest(endpoint, {
+        method: "DELETE",
+      });
+
+      const updateComment = (items) =>
+        items.map((comment) => {
+          if (comment.id === commentId) {
+            return {
+              ...comment,
+              content: "Comentário excluído",
+              is_deleted: true,
+              likes_count: 0,
+              liked_by_user: false,
+            };
+          }
+
+          return {
+            ...comment,
+            replies: updateComment(comment.replies || []),
+          };
+        });
+
+      setComments((current) => updateComment(current));
+      setCommentToDelete(null);
+    } catch (error) {
+      setCommentDeleteError(error.message);
+    } finally {
+      setDeletingComment(null);
+    }
+  };
+
+
+  const renderComment = (comment) => {
+    const replies = comment.replies || [];
+    const hasReplies = replies.length > 0;
+    const isExpanded = expandedReplies[comment.id] || false;
+    const isOwnComment =
+      Number(comment.author.id) === Number(currentUserId);
+    const isEditing = editingComment?.id === comment.id;
+
+    return (
+      <div className="forum-comment" key={comment.id}>
+        <div className="forum-detail-author">
+          <span className="topic-avatar">
+            {comment.author.profile_image ? (
+              <img
+                src={comment.author.profile_image}
+                alt={`Foto de ${comment.author.name}`}
+              />
+            ) : (
+              getInitials(comment.author.name)
+            )}
+          </span>
+
+          <div>
+            <b>{comment.author.name}</b>
+            <small>
+              {new Date(comment.created_at).toLocaleDateString("pt-BR")}
+            </small>
+          </div>
+        </div>
+
+        {isEditing ? (
+          <div className="material-comment-edit">
+            <textarea
+              value={editCommentContent}
+              onChange={(e) => setEditCommentContent(e.target.value)}
+              rows={3}
+              maxLength={2000}
+            />
+
+            {commentEditError && (
+              <p className="login-error">{commentEditError}</p>
+            )}
+
+            <div className="material-comment-edit-actions">
+              <button
+                type="button"
+                onClick={handleSaveCommentEdit}
+                disabled={savingCommentEdit || !editCommentContent.trim()}
+              >
+                {savingCommentEdit ? "Salvando..." : "Salvar"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingComment(null);
+                  setEditCommentContent("");
+                  setCommentEditError("");
+                }}
+                disabled={savingCommentEdit}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p>{comment.content}</p>
+        )}
+
+        {!comment.is_deleted && !isEditing && (
+          <div className="forum-post-actions material-comment-actions">
+            <button
+              type="button"
+              className={`forum-action-button ${comment.liked_by_user ? "liked" : ""}`}
+              onClick={() => handleToggleCommentLike(comment.id)}
+              disabled={likingComment !== null}
+              title={comment.liked_by_user ? "Descurtir" : "Curtir"}
+            >
+              <Heart
+                size={17}
+                fill={comment.liked_by_user ? "currentColor" : "none"}
+              />
+              <span>{comment.likes_count || 0}</span>
+            </button>
+
+            <button
+              type="button"
+              className="forum-action-button"
+              onClick={() => {
+                setReplyingTo(comment);
+                setReplyContent("");
+                setCommentError("");
+              }}
+              title="Responder comentário"
+            >
+              <MessageCircle size={17} />
+              <span>Responder</span>
+            </button>
+
+            {isOwnComment && (
+              <>
+                <button
+                  type="button"
+                  className="forum-action-button"
+                  onClick={() => {
+                    setEditingComment(comment);
+                    setEditCommentContent(comment.content);
+                    setCommentEditError("");
+                  }}
+                >
+                  Editar
+                </button>
+
+                <button
+                  type="button"
+                  className="forum-action-button"
+                  onClick={() => {
+                    setCommentToDelete(comment.id);
+                    setCommentDeleteError("");
+                  }}
+                >
+                  Excluir
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {commentLikeError && (
+          <p className="login-error">{commentLikeError}</p>
+        )}
+
+        {replyingTo?.id === comment.id && (
+          <div className="material-comment-edit">
+            <textarea
+              value={replyContent}
+              onChange={(e) => setReplyContent(e.target.value)}
+              rows={3}
+              maxLength={2000}
+              placeholder={`Respondendo a ${comment.author.name}...`}
+            />
+
+            {commentError && (
+              <p className="login-error">{commentError}</p>
+            )}
+
+            <div className="material-comment-edit-actions">
+              <button
+                type="button"
+                onClick={handleSendReply}
+                disabled={sendingReply || !replyContent.trim()}
+              >
+                {sendingReply ? "Enviando..." : "Responder"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setReplyingTo(null);
+                  setReplyContent("");
+                  setCommentError("");
+                }}
+                disabled={sendingReply}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {hasReplies && (
+          <button
+            type="button"
+            className="material-replies-toggle"
+            onClick={() =>
+              setExpandedReplies((current) => ({
+                ...current,
+                [comment.id]: !current[comment.id],
+              }))
+            }
+          >
+            {isExpanded
+              ? "Ocultar respostas"
+              : `Ver respostas (${replies.length})`}
+          </button>
+        )}
+
+        {hasReplies && isExpanded && (
+          <div className="forum-comment-list material-replies">
+            {replies.map((reply) => renderComment(reply))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+
   const handleTogglePostLike = async () => {
     if (!selectedPost || likingPost) return;
 
@@ -5508,6 +5921,91 @@ function ForumPage({ churchContext }) {
     }
   };
 
+
+  const handleStartPostEdit = () => {
+    if (!selectedPost || Number(selectedPost.author.id) !== Number(currentUserId)) {
+      return;
+    }
+
+    setEditPostTitle(selectedPost.title);
+    setEditPostContent(selectedPost.content);
+    setEditPostCategory(selectedPost.category);
+    setPostEditError("");
+    setEditingPost(true);
+  };
+
+  const handleSavePostEdit = async () => {
+    if (!editPostTitle.trim() || !editPostContent.trim()) {
+      setPostEditError("Preencha o título e o conteúdo.");
+      return;
+    }
+
+    try {
+      setSavingPostEdit(true);
+      setPostEditError("");
+
+      const endpoint = churchContext?.id
+        ? `/forum/publicacoes/${selectedPost.id}/?tlc_id=${churchContext.id}`
+        : `/forum/publicacoes/${selectedPost.id}/`;
+
+      const result = await apiRequest(endpoint, {
+        method: "PATCH",
+        body: JSON.stringify({
+          title: editPostTitle,
+          content: editPostContent,
+          category: editPostCategory,
+        }),
+      });
+
+      const updatedPost = result.post;
+
+      setSelectedPost(updatedPost);
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post.id === updatedPost.id ? updatedPost : post
+        )
+      );
+
+      setEditingPost(false);
+    } catch (error) {
+      setPostEditError(error.message);
+    } finally {
+      setSavingPostEdit(false);
+    }
+  };
+
+  const handleDeletePost = async () => {
+    if (!selectedPost || Number(selectedPost.author.id) !== Number(currentUserId)) {
+      return;
+    }
+
+    try {
+      setDeletingPost(true);
+      setPostDeleteError("");
+
+      const endpoint = churchContext?.id
+        ? `/forum/publicacoes/${selectedPost.id}/?tlc_id=${churchContext.id}`
+        : `/forum/publicacoes/${selectedPost.id}/`;
+
+      await apiRequest(endpoint, {
+        method: "DELETE",
+      });
+
+      setPosts((currentPosts) =>
+        currentPosts.filter((post) => post.id !== selectedPost.id)
+      );
+
+      setSelectedPost(null);
+      setComments([]);
+      setShowDeletePostConfirm(false);
+    } catch (error) {
+      setPostDeleteError(error.message);
+    } finally {
+      setDeletingPost(false);
+    }
+  };
+
+
   return (
     <div className="container">
       {selectedPost && (
@@ -5520,30 +6018,121 @@ function ForumPage({ churchContext }) {
             ← Voltar ao fórum
           </button>
 
-          <div className="forum-detail-card">
-            <div className="forum-detail-author">
-              <span className="topic-avatar">
-                {selectedPost.author.profile_image ? (
-                  <img
-                    src={selectedPost.author.profile_image}
-                    alt={`Foto de ${selectedPost.author.name}`}
-                  />
-                ) : (
-                  getInitials(selectedPost.author.name)
-                )}
-              </span>
 
-              <div>
-                <b>{selectedPost.author.name}</b>
-                <small>
-                  {new Date(selectedPost.created_at).toLocaleDateString("pt-BR")}
-                </small>
+
+          <div className="forum-detail-card">
+            <div className="forum-detail-header">
+              <div className="forum-detail-author">
+                <span className="topic-avatar">
+                  {selectedPost.author.profile_image ? (
+                    <img
+                      src={selectedPost.author.profile_image}
+                      alt={`Foto de ${selectedPost.author.name}`}
+                    />
+                  ) : (
+                    getInitials(selectedPost.author.name)
+                  )}
+                </span>
+
+                <div>
+                  <b>{selectedPost.author.name}</b>
+                  <small>
+                    {new Date(selectedPost.created_at).toLocaleDateString("pt-BR")}
+                  </small>
+                </div>
               </div>
+
+              {Number(selectedPost.author.id) === Number(currentUserId) && (
+                <div className="forum-owner-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={handleStartPostEdit}
+                  >
+                    <Pencil size={16} /> Editar
+                  </button>
+
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      setPostDeleteError("");
+                      setShowDeletePostConfirm(true);
+                    }}
+                  >
+                    <Trash2 size={16} /> Excluir
+                  </button>
+                </div>
+              )}
             </div>
 
-            <h2>{selectedPost.title}</h2>
+            {editingPost ? (
+              <div className="forum-edit-form">
+                <label>
+                  Título
+                  <input
+                    className="plain-input"
+                    value={editPostTitle}
+                    onChange={(e) => setEditPostTitle(e.target.value)}
+                    maxLength={200}
+                  />
+                </label>
 
-            <p>{selectedPost.content}</p>
+                <label>
+                  Conteúdo
+                  <textarea
+                    className="plain-input"
+                    rows="5"
+                    value={editPostContent}
+                    onChange={(e) => setEditPostContent(e.target.value)}
+                  />
+                </label>
+
+                <label>
+                  Categoria
+                  <select
+                    className="plain-input"
+                    value={editPostCategory}
+                    onChange={(e) => setEditPostCategory(e.target.value)}
+                  >
+                    <option value="duvidas">Dúvidas</option>
+                    <option value="compartilhamentos">Compartilhamentos</option>
+                    <option value="discussoes">Discussões</option>
+                  </select>
+                </label>
+
+                {postEditError && (
+                  <p className="login-error">{postEditError}</p>
+                )}
+
+                <div className="forum-comment-form-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      setEditingPost(false);
+                      setPostEditError("");
+                    }}
+                  >
+                    Cancelar
+                  </button>
+
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={handleSavePostEdit}
+                    disabled={savingPostEdit}
+                  >
+                    {savingPostEdit ? "Salvando..." : "Salvar alterações"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <h2>{selectedPost.title}</h2>
+                <p>{selectedPost.content}</p>
+              </>
+            )}
 
             <div className="forum-post-actions">
               <button
@@ -5575,10 +6164,60 @@ function ForumPage({ churchContext }) {
                 <span>{selectedPost.comments_count || 0}</span>
               </button>
             </div>
+
             {likeError && (
               <p className="login-error">{likeError}</p>
             )}
           </div>
+
+
+          {showDeletePostConfirm && (
+            <div className="modal-backdrop">
+              <div className="modal">
+                <div className="modal-head">
+                  <h2>Excluir publicação?</h2>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowDeletePostConfirm(false)}
+                    disabled={deletingPost}
+                  >
+                    <X />
+                  </button>
+                </div>
+
+                <p>
+                  Tem certeza de que deseja excluir esta publicação?
+                  Todos os comentários, respostas e curtidas associados
+                  também serão excluídos permanentemente.
+                </p>
+
+                {postDeleteError && (
+                  <p className="login-error">{postDeleteError}</p>
+                )}
+
+                <div className="forum-comment-form-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => setShowDeletePostConfirm(false)}
+                    disabled={deletingPost}
+                  >
+                    Cancelar
+                  </button>
+
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={handleDeletePost}
+                    disabled={deletingPost}
+                  >
+                    {deletingPost ? "Excluindo..." : "Excluir publicação"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="forum-detail-card forum-comments">
             <h3>Comentários ({comments.length})</h3>
@@ -5593,31 +6232,7 @@ function ForumPage({ churchContext }) {
               </p>
             ) : (
               <div className="forum-comment-list">
-                {comments.map((comment) => (
-                  <div className="forum-comment" key={comment.id}>
-                    <div className="forum-detail-author">
-                      <span className="topic-avatar">
-                        {comment.author.profile_image ? (
-                          <img
-                            src={comment.author.profile_image}
-                            alt={`Foto de ${comment.author.name}`}
-                          />
-                        ) : (
-                          getInitials(comment.author.name)
-                        )}
-                      </span>
-
-                      <div>
-                        <b>{comment.author.name}</b>
-                        <small>
-                          {new Date(comment.created_at).toLocaleDateString("pt-BR")}
-                        </small>
-                      </div>
-                    </div>
-
-                    <p>{comment.content}</p>
-                  </div>
-                ))}
+                {comments.map((comment) => renderComment(comment))}
               </div>
             )}
 
@@ -5676,6 +6291,60 @@ function ForumPage({ churchContext }) {
                 </div>
               </div>
             )}
+            {commentToDelete !== null && (
+              <div className="modal-backdrop">
+                <div className="modal forum-comment-modal">
+                  <div className="modal-head">
+                    <h2>Excluir comentário?</h2>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCommentToDelete(null);
+                        setCommentDeleteError("");
+                      }}
+                      disabled={deletingComment !== null}
+                    >
+                      <X />
+                    </button>
+                  </div>
+
+                  <p>
+                    Tem certeza de que deseja excluir este comentário?
+                    As respostas vinculadas a ele serão mantidas.
+                  </p>
+
+                  {commentDeleteError && (
+                    <p className="login-error">{commentDeleteError}</p>
+                  )}
+
+                  <div className="forum-comment-form-actions">
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => {
+                        setCommentToDelete(null);
+                        setCommentDeleteError("");
+                      }}
+                      disabled={deletingComment !== null}
+                    >
+                      Cancelar
+                    </button>
+
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={() => handleDeleteComment(commentToDelete)}
+                      disabled={deletingComment !== null}
+                    >
+                      {deletingComment !== null
+                        ? "Excluindo..."
+                        : "Excluir comentário"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )
@@ -5698,17 +6367,40 @@ function ForumPage({ churchContext }) {
             </div>
 
             <div className="tabs">
-              <button className="active">Todos</button>
-              <button>Dúvidas</button>
-              <button>Compartilhamentos</button>
-              <button>Discussões</button>
+              <button
+                className={activeCategory === "todos" ? "active" : ""}
+                onClick={() => setActiveCategory("todos")}
+              >
+                Todos
+              </button>
+
+              <button
+                className={activeCategory === "duvidas" ? "active" : ""}
+                onClick={() => setActiveCategory("duvidas")}
+              >
+                Dúvidas
+              </button>
+
+              <button
+                className={activeCategory === "compartilhamentos" ? "active" : ""}
+                onClick={() => setActiveCategory("compartilhamentos")}
+              >
+                Compartilhamentos
+              </button>
+
+              <button
+                className={activeCategory === "discussoes" ? "active" : ""}
+                onClick={() => setActiveCategory("discussoes")}
+              >
+                Discussões
+              </button>
             </div>
 
             {loading ? (
               <p>Carregando publicações...</p>
             ) : error ? (
               <p className="login-error">{error}</p>
-            ) : posts.length === 0 ? (
+            ) : filteredPosts.length === 0 ? (
               <div className="empty-state">
                 <b>Nenhuma publicação ainda</b>
                 <span>
@@ -5717,7 +6409,7 @@ function ForumPage({ churchContext }) {
               </div>
             ) : (
               <div className="topic-list">
-                {posts.map((post) => (
+                {filteredPosts.map((post) => (
                   <button
                     className="topic"
                     key={post.id}

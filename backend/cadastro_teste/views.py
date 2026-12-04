@@ -1764,6 +1764,7 @@ def serialize_forum_post(post, request):
     }
 
 
+
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def manage_forum_posts(request):
@@ -1772,13 +1773,24 @@ def manage_forum_posts(request):
     if error is not None:
         return error
 
-    # GET: listar publicações da Igreja.
+    # GET: listar publicações da Igreja, com filtro opcional.
     if request.method == "GET":
-        posts = (
-            ForumPost.objects.filter(tlc=tlc)
-            .select_related("author")
-            .order_by("-created_at")
-        )
+        posts = ForumPost.objects.filter(tlc=tlc)
+
+        category = request.query_params.get("category")
+
+        if category:
+            valid_categories = [choice[0] for choice in ForumPost.CATEGORIES]
+
+            if category not in valid_categories:
+                return Response(
+                    {"error": "A categoria informada é inválida."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            posts = posts.filter(category=category)
+
+        posts = posts.select_related("author").order_by("-created_at")
 
         data = [serialize_forum_post(post, request) for post in posts]
 
@@ -1820,6 +1832,99 @@ def manage_forum_posts(request):
     return Response(
         serialize_forum_post(post, request),
         status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([IsAuthenticated])
+def manage_forum_post_detail(request, post_id):
+    tlc, error = get_tlc_for_forum_request(request)
+
+    if error is not None:
+        return error
+
+    post = get_object_or_404(
+        ForumPost,
+        pk=post_id,
+        tlc=tlc,
+    )
+
+    # Somente o autor pode editar ou excluir a publicação.
+    if post.author != request.user:
+        return Response(
+            {"error": "Você não tem permissão para alterar esta publicação."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if request.method == "PATCH":
+        title = request.data.get("title", post.title)
+        content = request.data.get("content", post.content)
+        category = request.data.get("category", post.category)
+
+        if not isinstance(title, str) or not title.strip():
+            return Response(
+                {"error": "O título é obrigatório."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not isinstance(content, str) or not content.strip():
+            return Response(
+                {"error": "O conteúdo da publicação é obrigatório."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        valid_categories = [choice[0] for choice in ForumPost.CATEGORIES]
+
+        if category not in valid_categories:
+            return Response(
+                {"error": "A categoria informada é inválida."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        post.title = title.strip()
+        post.content = content.strip()
+        post.category = category
+        post.save(update_fields=["title", "content", "category", "updated_at"])
+
+        return Response(
+            {
+                "message": "Publicação atualizada com sucesso.",
+                "post": serialize_forum_post(post, request),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    # Exclusão definitiva da publicação e de todas as suas interações.
+    with transaction.atomic():
+        post_type = get_content_type_for_object(ForumPost)
+
+        comments = ContentComment.objects.filter(
+            target_content_type=post_type,
+            target_object_id=post.id,
+        )
+
+        comment_ids = list(comments.values_list("id", flat=True))
+
+        comment_type = get_content_type_for_object(ContentComment)
+
+        if comment_ids:
+            ContentLike.objects.filter(
+                target_content_type=comment_type,
+                target_object_id__in=comment_ids,
+            ).delete()
+
+        comments.delete()
+
+        ContentLike.objects.filter(
+            target_content_type=post_type,
+            target_object_id=post.id,
+        ).delete()
+
+        post.delete()
+
+    return Response(
+        {"message": "Publicação e todas as suas interações foram excluídas."},
+        status=status.HTTP_200_OK,
     )
 
 
@@ -1959,6 +2064,77 @@ def manage_forum_comments(request, post_id):
         serialize_forum_comment(comment, request, {}),
         status=status.HTTP_201_CREATED,
     )
+
+
+@api_view(["PATCH", "DELETE"])
+@permission_classes([IsAuthenticated])
+def manage_forum_comment_detail(request, comment_id):
+    tlc, error = get_tlc_for_forum_request(request)
+
+    if error is not None:
+        return error
+
+    forum_post_type = get_content_type_for_object(ForumPost)
+
+    comment = get_object_or_404(
+        ContentComment,
+        pk=comment_id,
+        target_content_type=forum_post_type,
+    )
+
+    # Confirma que a publicação pertence ao TLC do usuário.
+    get_object_or_404(
+        ForumPost,
+        pk=comment.target_object_id,
+        tlc=tlc,
+    )
+
+    # Somente o autor pode editar ou excluir o próprio comentário.
+    if comment.author != request.user:
+        return Response(
+            {"error": "Você não tem permissão para alterar este comentário."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if comment.is_deleted:
+        return Response(
+            {"error": "Este comentário já foi excluído."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if request.method == "PATCH":
+        content = request.data.get("content", "")
+
+        if not isinstance(content, str) or not content.strip():
+            return Response(
+                {"error": "O comentário não pode ficar vazio."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        comment.content = content.strip()
+        comment.save(update_fields=["content", "updated_at"])
+
+        return Response(
+            {
+                "message": "Comentário atualizado com sucesso.",
+                "content": comment.content,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    # Exclusão lógica: preserva as respostas.
+    comment.content = ""
+    comment.is_deleted = True
+    comment.save(update_fields=["content", "is_deleted", "updated_at"])
+
+    # Remove as curtidas do comentário excluído.
+    get_content_likes_queryset(comment).delete()
+
+    return Response(
+        {"message": "Comentário excluído com sucesso."},
+        status=status.HTTP_200_OK,
+    )
+
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
@@ -2186,6 +2362,12 @@ def toggle_forum_comment_like(request, comment_id):
         pk=comment.target_object_id,
         tlc=tlc,
     )
+
+    if comment.is_deleted:
+        return Response(
+            {"error": "Não é possível curtir um comentário excluído."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     likes = get_content_likes_queryset(comment)
 

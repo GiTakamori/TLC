@@ -32,7 +32,9 @@ from .views import (
     update_superadmin,
     toggle_superadmin_status,
     manage_forum_posts,
+    manage_forum_post_detail,
     manage_forum_comments,
+    manage_forum_comment_detail,
     manage_material_comments,
     manage_material_comment_detail,
     toggle_forum_post_like,
@@ -79,13 +81,18 @@ urlpatterns = [
     path("igrejas/<int:igreja_id>/", manage_igreja_detail, name="manage_igreja_detail"),
 
     # Fórum
-    path("forum/publicacoes/", manage_forum_posts, name="manage_forum_posts"),
-    path("forum/publicacoes/<int:post_id>/comentarios/", manage_forum_comments, name="manage_forum_comments"),
-    path("forum/publicacoes/<int:post_id>/curtir/", toggle_forum_post_like, name="toggle_forum_post_like"),
-    path("forum/comentarios/<int:comment_id>/curtir/", toggle_forum_comment_like,name="toggle_forum_comment_like"),
-    path("materiais/<int:material_id>/curtir/", toggle_material_like, name="toggle_material_like"),
-    path("materiais/<int:material_id>/comentarios/", manage_material_comments, name="manage_material_comments"),
-    path("materiais/comentarios/<int:comment_id>/curtir/", toggle_material_comment_like, name="toggle_material_comment_like"),
-    path("materiais/comentarios/<int:comment_id>/", manage_material_comment_detail, name="manage_material_comment_detail"),
-    path("materiais/<int:material_id>/visualizar/", register_material_view, name="register_material_view"),
+   # Fórum
+path("forum/publicacoes/", manage_forum_posts, name="manage_forum_posts"),
+path("forum/publicacoes/<int:post_id>/", manage_forum_post_detail, name="manage_forum_post_detail"),
+path("forum/publicacoes/<int:post_id>/comentarios/", manage_forum_comments, name="manage_forum_comments"),
+path("forum/publicacoes/<int:post_id>/curtir/", toggle_forum_post_like, name="toggle_forum_post_like"),
+path("forum/comentarios/<int:comment_id>/curtir/", toggle_forum_comment_like, name="toggle_forum_comment_like"),
+path("forum/comentarios/<int:comment_id>/", manage_forum_comment_detail, name="manage_forum_comment_detail"),
+
+# Materiais
+path("materiais/<int:material_id>/curtir/", toggle_material_like, name="toggle_material_like"),
+path("materiais/<int:material_id>/comentarios/", manage_material_comments, name="manage_material_comments"),
+path("materiais/comentarios/<int:comment_id>/curtir/", toggle_material_comment_like, name="toggle_material_comment_like"),
+path("materiais/comentarios/<int:comment_id>/", manage_material_comment_detail, name="manage_material_comment_detail"),
+path("materiais/<int:material_id>/visualizar/", register_material_view, name="register_material_view"),
 ]
